@@ -39,25 +39,6 @@ def _quote_result(quote) -> pyrogram.types.InlineQueryResult | None:
     )
 
 
-async def _can_see_chat_quotes(client, user_id: int, chat_id: int) -> bool:
-    if await database.get_association(user_id, chat_id):
-        return True
-    if client is None:
-        return False
-    try:
-        member = await client.get_chat_member(chat_id, user_id)
-    except Exception:
-        return False
-    status = getattr(member, "status", None)
-    if status in (
-        pyrogram.enums.ChatMemberStatus.OWNER,
-        pyrogram.enums.ChatMemberStatus.ADMINISTRATOR,
-        pyrogram.enums.ChatMemberStatus.MEMBER,
-    ):
-        return True
-    return bool(getattr(member, "is_member", False))
-
-
 async def query_quote(
     client: Client,
     query: pyrogram.types.InlineQuery,
@@ -68,9 +49,6 @@ async def query_quote(
         user = query.from_user
         results: list[pyrogram.types.InlineQueryResult] = []
         if chat_id is not None:
-            if not await _can_see_chat_quotes(client, user.id, chat_id):
-                await query.answer([], cache_time=5, is_personal=True)
-                return
             quotes = await database.get_chat_quotes(
                 chat_id=chat_id,
                 query=text,
@@ -117,10 +95,6 @@ async def query_quote_group(
         user = query.from_user
         limit = 50
         page = offset // limit + 1
-        if scope in ("top", "find") and chat_id:
-            if not await _can_see_chat_quotes(client, user.id, chat_id):
-                await query.answer([], cache_time=5, is_personal=True)
-                return
         if scope == "top":
             result = await database.get_chat_top_quotes_paged(
                 chat_id, page=page, size=limit, query=text
