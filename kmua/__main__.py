@@ -187,6 +187,11 @@ async def init_bot(client: Client = client):
         BotCommand("wordcloud", i18n.t("bot.cmd.wordcloud", locale=app_config.lang)),
     ]
     group_admin_commands = [
+        BotCommand(
+            "qsettings",
+            i18n.t("bot.cmd.qsettings", locale=app_config.lang),
+            is_ephemeral=True,
+        ),
         BotCommand("sett", i18n.t("bot.cmd.sett", locale=app_config.lang)),
         BotCommand(
             "syncmembers", i18n.t("bot.cmd.syncmembers", locale=app_config.lang)
@@ -203,6 +208,11 @@ async def init_bot(client: Client = client):
             BotCommand("panel", i18n.t("bot.cmd.panel", locale=app_config.lang))
         )
     private_commands = [
+        BotCommand(
+            "qsettings",
+            i18n.t("bot.cmd.qsettings", locale=app_config.lang),
+            is_ephemeral=True,
+        ),
         BotCommand("buygift", i18n.t("bot.cmd.buygift", locale=app_config.lang)),
         BotCommand("gift", i18n.t("bot.cmd.gift", locale=app_config.lang)),
     ]

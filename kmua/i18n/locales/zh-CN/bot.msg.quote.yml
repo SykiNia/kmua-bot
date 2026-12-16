@@ -290,3 +290,84 @@ bot:
       delete_missing: "未找到语录：{ids}"
       delete_denied: "无权删除语录：{ids}"
       delete_invalid_ids: "无法解析的语录：{ids}"
+      qs-title: |-
+        <b>⚙️ 语录设置</b>
+
+        选择一个部分。更改将应用到此处的每条新语录。
+      qs-help: ℹ️ 这些是什么
+      qs-on: 开
+      qs-off: 关
+      qs-cat-appearance: 🎨 外观
+      qs-cat-content: ✂️ 语录内容
+      qs-cat-privacy: 🔒 隐私
+      qs-cat-group: 👥 群组
+      qs-cat-appearance-desc: |-
+        <b>🎨 外观</b>
+
+        • <b>格式</b> — 贴纸、图片或 PNG 文件。
+        • <b>颜色</b> — 语录背景。
+        • <b>表情符号风格</b> — 表情符号的绘制方式（Apple、Google…）。
+        • <b>贴纸表情</b> — 添加到已保存贴纸的表情符号。
+      qs-cat-content-desc: |-
+        <b>✂️ 语录内容</b>
+
+        • <b>部分引用</b> — 当你回复选中的片段时：<i>带边框</i> 以引用边框显示，<i>无边框</i> 仅显示文本，<i>整条消息</i> 忽略选择。
+        • <b>显示回复</b> — 包含被回复的消息。
+        • <b>媒体</b> — 在语录中加入图片/视频。
+        • <b>裁剪媒体</b> — 裁剪无说明文字的图片。
+        • <b>作者身份</b> — 显示发送者的管理员头衔 / 签名。
+      qs-cat-privacy-desc: |-
+        <b>🔒 隐私</b>
+
+        • <b>隐私</b> — 保存的语录不会关联到其作者。
+        • <b>发送者搜索</b> — 尝试识别账户被隐藏的转发消息的原始作者。
+      qs-cat-group-desc: |-
+        <b>👥 群组</b>
+
+        • <b>评分</b> — 在语录下方显示 👍/👎 按钮。
+        • <b>自动引用</b> — 在热闹时刻偶尔重新展示一条热门语录。
+        • <b>文本存档</b> — 存储语录文本。
+      qs-row-partial: ✂️ 部分引用
+      qs-partial-framed: 带边框
+      qs-partial-plain: 无边框
+      qs-partial-off: 整条消息
+      qs-row-color: 🎨 颜色
+      qs-color-title: |-
+        <b>🎨 背景</b>
+
+        选择一种颜色，或用 <code>/qcolor #ff5733</code> 设置自定义颜色。
+      qs-row-style: 🎨 气泡样式
+      qs-style-glass: 玻璃
+      qs-style-classic: 经典
+      qs-row-backdrop: 🖼 图片背景
+      qs-backdrop-doodle: 涂鸦
+      qs-backdrop-mesh: 渐变
+      qs-backdrop-aurora: 极光
+      qs-row-brand: 😀 表情符号风格
+      qs-row-format: 🖥 格式
+      qs-format-sticker: 贴纸
+      qs-format-image: 图片
+      qs-format-png: PNG 文件
+      qs-row-gab: 🔁 自动引用
+      qs-gab-off: 关
+      qs-gab-often: 经常
+      qs-gab-sometimes: 有时
+      qs-gab-rarely: 很少
+      qs-row-suffix: 💟 贴纸表情
+      qs-suffix-title: |-
+        <b>💟 贴纸表情</b>
+
+        在下方选择一个，或用 <code>/qemoji 🔥</code> 设置自定义表情。
+      qs-row-media: 📎 媒体
+      qs-row-reply: 💬 显示回复
+      qs-row-crop: 🖼 裁剪媒体
+      qs-row-sendertag: 🏷 作者身份
+      qs-row-privacy: 🔒 隐私
+      qs-row-hidden: 🕵 发送者搜索
+      qs-row-rate: ⭐ 评分
+      qs-row-archive: 🗂 文本存档
+      qs-row-appbutton: 📱 应用按钮
+      qs-btn-reset: ↩️ 全部重置
+      qs-reset-done: 已重置为默认值
+      menu-btn-language: 🌍 语言
+      menu-btn-back: ← 返回
