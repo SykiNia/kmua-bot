@@ -2047,6 +2047,16 @@ QSET_BRANDS = ("apple", "google", "twitter", "joypixels", "blob")
 QSET_GAB_PRESETS = (0, 200, 800, 2000)
 QSET_GAB_KEYS = {0: "off", 200: "often", 800: "sometimes", 2000: "rarely"}
 QSET_SUFFIX_PRESETS = ("💜", "🔥", "😎", "🤣", "✨", "🥲", "🤔", "💀")
+QSET_TOGGLE_FIELDS = {
+    "media": "media",
+    "reply": "show_reply",
+    "crop": "crop",
+    "sendertag": "sender_tag",
+    "privacy": "privacy",
+    "hidden": "hidden",
+    "rate": "rate",
+    "archive": "archive",
+}
 
 
 @dataclass
@@ -2133,12 +2143,8 @@ def _qset_color_swatch(value: str) -> str:
     return "🎨"
 
 
-def _qset_main_keyboard(
-    view: QuoteSettingsView,
-    lang: str,
-) -> InlineKeyboardMarkup:
-    rows: list[list[InlineKeyboardButton]] = []
-    rows.append(
+def _qset_main_keyboard(view: QuoteSettingsView, lang: str) -> InlineKeyboardMarkup:
+    rows: list[list[InlineKeyboardButton]] = [
         [
             InlineKeyboardButton(
                 _tr(lang, "bot.msg.quote.qs-cat-appearance"),
@@ -2149,7 +2155,7 @@ def _qset_main_keyboard(
                 callback_data="qset:cat:content",
             ),
         ]
-    )
+    ]
     privacy_row = [
         InlineKeyboardButton(
             _tr(lang, "bot.msg.quote.qs-cat-privacy"),
@@ -2284,26 +2290,29 @@ def _qset_category_keyboard(
             if view.gab in QSET_GAB_KEYS
             else gab_label
         )
-        for key, label_key, value in (
-            ("rate", "qs-row-rate", view.rate),
-            ("archive", "qs-row-archive", view.archive),
-        ):
-            rows.append(
-                [
-                    InlineKeyboardButton(
-                        f"{_tr(lang, f'bot.msg.quote.{label_key}')}: {on_off(value)}",
-                        callback_data=f"qset:toggle:{key}",
-                    )
-                ]
-            )
-        rows.insert(
-            1,
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    f"{_tr(lang, 'bot.msg.quote.qs-row-rate')}: {on_off(view.rate)}",
+                    callback_data="qset:toggle:rate",
+                )
+            ]
+        )
+        rows.append(
             [
                 InlineKeyboardButton(
                     f"{_tr(lang, 'bot.msg.quote.qs-row-gab')}: {gab_text}",
                     callback_data="qset:cycle:gab",
                 )
-            ],
+            ]
+        )
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    f"{_tr(lang, 'bot.msg.quote.qs-row-archive')}: {on_off(view.archive)}",
+                    callback_data="qset:toggle:archive",
+                )
+            ]
         )
     rows.append(
         [
@@ -2366,9 +2375,7 @@ def _qset_language_keyboard(lang: str) -> InlineKeyboardMarkup:
     rows: list[list[InlineKeyboardButton]] = []
     row: list[InlineKeyboardButton] = []
     for index, code in enumerate(locales):
-        row.append(
-            InlineKeyboardButton(code, callback_data=f"qset:lang:{code}")
-        )
+        row.append(InlineKeyboardButton(code, callback_data=f"qset:lang:{code}"))
         if index % 2 == 1:
             rows.append(row)
             row = []
@@ -2383,6 +2390,134 @@ def _qset_language_keyboard(lang: str) -> InlineKeyboardMarkup:
         ]
     )
     return InlineKeyboardMarkup(rows)
+
+
+def _qset_is_rich(message) -> bool:
+    return bool(getattr(message, "rich_message", None))
+
+
+def _rich_escape(value: str) -> str:
+    return html.escape(value, quote=True)
+
+
+def _rich_button_row(buttons: list[dict]) -> str:
+    parts = []
+    for button in buttons:
+        style = f' style="{button["style"]}"' if button.get("style") else ""
+        if button.get("url"):
+            parts.append(
+                f'<tg-button type="url"{style} url="{_rich_escape(button["url"])}">'
+                f'{_rich_escape(button["text"])}</tg-button>'
+            )
+        else:
+            parts.append(
+                f'<tg-button type="callback_data"{style} '
+                f'data="{_rich_escape(button.get("data", ""))}">'
+                f'{_rich_escape(button["text"])}</tg-button>'
+            )
+    return "<tg-button-row>" + "".join(parts) + "</tg-button-row>"
+
+
+def _rich_rows_from_keyboard(kb: InlineKeyboardMarkup, view: QuoteSettingsView):
+    rows: list[list[dict]] = []
+    for inline_row in kb.inline_keyboard[:-1]:
+        row: list[dict] = []
+        for button in inline_row:
+            data = getattr(button, "callback_data", None)
+            if data is None:
+                continue
+            item = {"text": button.text, "data": data}
+            if data.startswith("qset:toggle:"):
+                key = data.split(":", 2)[2]
+                field = QSET_TOGGLE_FIELDS.get(key)
+                if field and getattr(view, field, False):
+                    item["style"] = "success"
+            row.append(item)
+        if row:
+            rows.append(row)
+    return rows
+
+
+def _rich_panel_body(text: str) -> str:
+    lines = [line.strip() for line in text.split("\n")[1:] if line.strip()]
+    items = [line for line in lines if line.startswith("•")]
+    paras = [line for line in lines if not line.startswith("•")]
+    body = "".join(f"<p>{line}</p>" for line in paras)
+    if items:
+        lis = "".join(
+            f"<li>{line[1:].strip()}</li>" for line in items
+        )
+        body += f"<ul>{lis}</ul>"
+    return body
+
+
+def _build_rich_menu(
+    view: QuoteSettingsView,
+    lang: str,
+    *,
+    open_cat: str | None = None,
+    picker: str | None = None,
+) -> str:
+    title_lines = _tr(lang, "bot.msg.quote.qs-title").split("\n")
+    title = title_lines[0].replace("<b>", "").replace("</b>", "").strip()
+    parts = [f"<h3>{title}</h3>"]
+    for line in title_lines[1:]:
+        line = line.strip()
+        if line:
+            parts.append(f"<p>{line}</p>")
+    cats = ["appearance", "content", "privacy"]
+    if view.scope == "group":
+        cats.append("group")
+    for cat in cats:
+        kb = _qset_category_keyboard(cat, view, lang)
+        rows = _rich_rows_from_keyboard(kb, view)
+        if cat == "appearance" and picker in ("color", "suffix"):
+            target = "qset:color" if picker == "color" else "qset:suffix"
+            grid_kb = (
+                _qset_color_keyboard(lang)
+                if picker == "color"
+                else _qset_suffix_keyboard(lang)
+            )
+            grid_rows = _rich_rows_from_keyboard(grid_kb, view)
+            expanded: list[list[dict]] = []
+            for row in rows:
+                if any(item.get("data") == target for item in row):
+                    expanded.extend(grid_rows)
+                else:
+                    expanded.append(row)
+            rows = expanded
+        is_open = open_cat == cat or (
+            cat == "appearance" and picker in ("color", "suffix")
+        )
+        help_html = (
+            f"<details><summary>{_rich_escape(_tr(lang, 'bot.msg.quote.qs-help'))}</summary>"
+            f"{_rich_panel_body(_tr(lang, f'bot.msg.quote.qs-cat-{cat}-desc'))}</details>"
+        )
+        rows_html = "".join(_rich_button_row(row) for row in rows)
+        cat_label = _rich_escape(_tr(lang, f"bot.msg.quote.qs-cat-{cat}"))
+        parts.append(
+            f"<details{' open' if is_open else ''}><summary>{cat_label}</summary>"
+            f"{rows_html}{help_html}</details>"
+        )
+    if picker == "lang":
+        for row in _rich_rows_from_keyboard(_qset_language_keyboard(lang), view):
+            parts.append(_rich_button_row(row))
+    parts.append(
+        _rich_button_row(
+            [
+                {
+                    "text": _tr(lang, "bot.msg.quote.qs-btn-reset"),
+                    "data": "qset:reset",
+                    "style": "danger",
+                },
+                {
+                    "text": _tr(lang, "bot.msg.quote.menu-btn-language"),
+                    "data": "qset:lang",
+                },
+            ]
+        )
+    )
+    return "".join(parts)
 
 
 async def _qset_edit(
@@ -2423,6 +2558,94 @@ async def _qset_edit(
             pass
 
 
+async def _qset_edit_rich(
+    client: PyrogramClient,
+    query: pyrogram.types.CallbackQuery,
+    view: QuoteSettingsView,
+    lang: str,
+    *,
+    open_cat: str | None = None,
+    picker: str | None = None,
+):
+    message = query.message
+    user = query.from_user
+    if message is None or message.chat is None or user is None:
+        return
+    rich_html = _build_rich_menu(view, lang, open_cat=open_cat, picker=picker)
+    rich = pyrogram.types.InputRichMessage(html=rich_html)
+    ephemeral_id = getattr(message, "ephemeral_message_id", None)
+    try:
+        if ephemeral_id:
+            await client.edit_ephemeral_message_text(
+                message.chat.id,
+                user.id,
+                ephemeral_id,
+                rich_message=rich,
+            )
+        else:
+            await query.edit_message_text(rich_message=rich)
+    except Exception as e:
+        logger.warning(f"qsettings rich edit failed: {e.__class__.__name__}: {e}")
+
+
+async def _qset_render(
+    client: PyrogramClient,
+    query: pyrogram.types.CallbackQuery,
+    view: QuoteSettingsView,
+    lang: str,
+    mode: str,
+    *,
+    cat: str | None = None,
+):
+    if _qset_is_rich(query.message):
+        if mode == "main":
+            await _qset_edit_rich(client, query, view, lang)
+        elif mode == "cat":
+            await _qset_edit_rich(client, query, view, lang, open_cat=cat)
+        elif mode == "color":
+            await _qset_edit_rich(client, query, view, lang, picker="color")
+        elif mode == "suffix":
+            await _qset_edit_rich(client, query, view, lang, picker="suffix")
+        elif mode == "lang":
+            await _qset_edit_rich(client, query, view, lang, picker="lang")
+        return
+    if mode == "main":
+        await _qset_edit(
+            client,
+            query,
+            _tr(lang, "bot.msg.quote.qs-title"),
+            _qset_main_keyboard(view, lang),
+        )
+    elif mode == "cat" and cat is not None:
+        await _qset_edit(
+            client,
+            query,
+            _tr(lang, f"bot.msg.quote.qs-cat-{cat}-desc"),
+            _qset_category_keyboard(cat, view, lang),
+        )
+    elif mode == "color":
+        await _qset_edit(
+            client,
+            query,
+            _tr(lang, "bot.msg.quote.qs-color-title"),
+            _qset_color_keyboard(lang),
+        )
+    elif mode == "suffix":
+        await _qset_edit(
+            client,
+            query,
+            _tr(lang, "bot.msg.quote.qs-suffix-title"),
+            _qset_suffix_keyboard(lang),
+        )
+    elif mode == "lang":
+        await _qset_edit(
+            client,
+            query,
+            _tr(lang, "bot.msg.quote.qs-title"),
+            _qset_language_keyboard(lang),
+        )
+
+
 async def _qset_is_admin(client: PyrogramClient, message, user) -> bool:
     if message.chat is None:
         return False
@@ -2451,6 +2674,26 @@ async def quote_settings_cmd(client: PyrogramClient, message: pyrogram.types.Mes
         await _send_private_panel(client, message, text, entities=entities)
         return
     view = _resolve_settings_view(chat_config, user_config, group)
+    ephemeral_id = getattr(message, "ephemeral_message_id", None)
+    if group and ephemeral_id:
+        try:
+            rich_html = _build_rich_menu(view, lang)
+            sent = await client.send_rich_message(
+                chat.id,
+                rich_message=pyrogram.types.InputRichMessage(html=rich_html),
+                ephemeral_message_parameters=pyrogram.types.EphemeralMessageParameters(
+                    receiver_user_id=user.id
+                ),
+                reply_parameters=pyrogram.types.ReplyParameters(
+                    ephemeral_message_id=ephemeral_id
+                ),
+            )
+            if sent:
+                return
+        except Exception as e:
+            logger.warning(
+                f"qsettings rich send failed: {e.__class__.__name__}: {e}"
+            )
     text, entities = _html_to_entities(_tr(lang, "bot.msg.quote.qs-title"))
     await _send_private_panel(
         client,
@@ -2484,22 +2727,12 @@ async def quote_settings_callback(
     parts = str(query.data).split(":")
     action = parts[1] if len(parts) > 1 else ""
     if action == "open":
-        await _qset_edit(
-            client,
-            query,
-            _tr(lang, "bot.msg.quote.qs-title"),
-            _qset_main_keyboard(view, lang),
-        )
+        await _qset_render(client, query, view, lang, "main")
     elif action == "cat" and len(parts) > 2:
         cat = parts[2]
         if cat == "group" and not group:
             cat = "appearance"
-        await _qset_edit(
-            client,
-            query,
-            _tr(lang, f"bot.msg.quote.qs-cat-{cat}-desc"),
-            _qset_category_keyboard(cat, view, lang),
-        )
+        await _qset_render(client, query, view, lang, "cat", cat=cat)
     elif action == "cycle" and len(parts) > 2:
         key = parts[2]
         cats = {
@@ -2511,36 +2744,44 @@ async def quote_settings_callback(
             "gab": "group",
         }
         if key == "format":
-            value = _qset_cycle(QSET_FORMATS, view.format)
-            await _save_quote_settings(chat, user, group, "format", value)
+            await _save_quote_settings(
+                chat, user, group, "format", _qset_cycle(QSET_FORMATS, view.format)
+            )
         elif key == "style":
-            value = _qset_cycle(QSET_STYLES, view.style)
-            await _save_quote_settings(chat, user, group, "style", value)
+            await _save_quote_settings(
+                chat, user, group, "style", _qset_cycle(QSET_STYLES, view.style)
+            )
         elif key == "backdrop":
-            value = _qset_cycle(QSET_BACKDROPS, view.backdrop)
-            await _save_quote_settings(chat, user, group, "backdrop", value)
+            await _save_quote_settings(
+                chat,
+                user,
+                group,
+                "backdrop",
+                _qset_cycle(QSET_BACKDROPS, view.backdrop),
+            )
         elif key == "brand":
-            value = _qset_cycle(QSET_BRANDS, view.brand)
-            await _save_quote_settings(chat, user, group, "emoji_brand", value)
+            await _save_quote_settings(
+                chat, user, group, "emoji_brand", _qset_cycle(QSET_BRANDS, view.brand)
+            )
         elif key == "partial":
-            value = _qset_cycle(QSET_PARTIAL_MODES, view.partial_mode)
-            await _save_quote_settings(chat, user, group, "partial_mode", value)
+            await _save_quote_settings(
+                chat,
+                user,
+                group,
+                "partial_mode",
+                _qset_cycle(QSET_PARTIAL_MODES, view.partial_mode),
+            )
         elif key == "gab" and group:
             value = _qset_cycle(QSET_GAB_PRESETS, view.gab)
             config = await database.get_chat_config(chat)
             config.random_quote_gab = value
             config.quote_probability = (1.0 / value) if value > 0 else 0
             await database.update_chat_config(chat, config)
-        new_chat_config = await database.get_chat_config(chat)
-        new_user_config = await database.get_user_config(user)
-        new_view = _resolve_settings_view(new_chat_config, new_user_config, group)
+        chat_config = await database.get_chat_config(chat)
+        user_config = await database.get_user_config(user)
+        view = _resolve_settings_view(chat_config, user_config, group)
         cat = cats.get(key, "appearance")
-        await _qset_edit(
-            client,
-            query,
-            _tr(lang, f"bot.msg.quote.qs-cat-{cat}-desc"),
-            _qset_category_keyboard(cat, new_view, lang),
-        )
+        await _qset_render(client, query, view, lang, "cat", cat=cat)
     elif action == "toggle" and len(parts) > 2:
         key = parts[2]
         cats = {
@@ -2554,7 +2795,9 @@ async def quote_settings_callback(
             "archive": "group",
         }
         if key == "media":
-            await _save_quote_settings(chat, user, group, "media", not view.media)
+            await _save_quote_settings(
+                chat, user, group, "media", not view.media
+            )
         elif key == "reply":
             await _save_quote_settings(
                 chat, user, group, "show_reply", not view.show_reply
@@ -2596,74 +2839,45 @@ async def quote_settings_callback(
                 not view.archive,
                 section="chat",
             )
-        new_chat_config = await database.get_chat_config(chat)
-        new_user_config = await database.get_user_config(user)
-        new_view = _resolve_settings_view(new_chat_config, new_user_config, group)
+        chat_config = await database.get_chat_config(chat)
+        user_config = await database.get_user_config(user)
+        view = _resolve_settings_view(chat_config, user_config, group)
         cat = cats.get(key, "appearance")
         if cat == "group" and not group:
             cat = "appearance"
-        await _qset_edit(
-            client,
-            query,
-            _tr(lang, f"bot.msg.quote.qs-cat-{cat}-desc"),
-            _qset_category_keyboard(cat, new_view, lang),
-        )
+        await _qset_render(client, query, view, lang, "cat", cat=cat)
     elif action == "color":
         if len(parts) > 2 and parts[2] == "set" and len(parts) > 3:
             try:
-                index = int(parts[3])
-                value = COLOR_PRESETS[index][1]
+                value = COLOR_PRESETS[int(parts[3])][1]
             except (ValueError, IndexError):
                 value = None
             if value is not None:
                 await _save_quote_settings(
                     chat, user, group, "background_color", value
                 )
-                new_chat_config = await database.get_chat_config(chat)
-                new_user_config = await database.get_user_config(user)
-                new_view = _resolve_settings_view(
-                    new_chat_config, new_user_config, group
-                )
-                await _qset_edit(
-                    client,
-                    query,
-                    _tr(lang, "bot.msg.quote.qs-cat-appearance-desc"),
-                    _qset_category_keyboard("appearance", new_view, lang),
-                )
+                chat_config = await database.get_chat_config(chat)
+                user_config = await database.get_user_config(user)
+                view = _resolve_settings_view(chat_config, user_config, group)
+            await _qset_render(client, query, view, lang, "cat", cat="appearance")
         else:
-            await _qset_edit(
-                client,
-                query,
-                _tr(lang, "bot.msg.quote.qs-color-title"),
-                _qset_color_keyboard(lang),
-            )
+            await _qset_render(client, query, view, lang, "color")
     elif action == "suffix":
         if len(parts) > 2 and parts[2] == "set" and len(parts) > 3:
             try:
-                index = int(parts[3])
-                value = QSET_SUFFIX_PRESETS[index]
+                value = QSET_SUFFIX_PRESETS[int(parts[3])]
             except (ValueError, IndexError):
                 value = None
             if value is not None:
-                await _save_quote_settings(chat, user, group, "emoji_suffix", value)
-                new_chat_config = await database.get_chat_config(chat)
-                new_user_config = await database.get_user_config(user)
-                new_view = _resolve_settings_view(
-                    new_chat_config, new_user_config, group
+                await _save_quote_settings(
+                    chat, user, group, "emoji_suffix", value
                 )
-                await _qset_edit(
-                    client,
-                    query,
-                    _tr(lang, "bot.msg.quote.qs-cat-appearance-desc"),
-                    _qset_category_keyboard("appearance", new_view, lang),
-                )
+                chat_config = await database.get_chat_config(chat)
+                user_config = await database.get_user_config(user)
+                view = _resolve_settings_view(chat_config, user_config, group)
+            await _qset_render(client, query, view, lang, "cat", cat="appearance")
         else:
-            await _qset_edit(
-                client,
-                query,
-                _tr(lang, "bot.msg.quote.qs-suffix-title"),
-                _qset_suffix_keyboard(lang),
-            )
+            await _qset_render(client, query, view, lang, "suffix")
     elif action == "lang":
         if len(parts) > 2:
             code = parts[2]
@@ -2680,22 +2894,11 @@ async def quote_settings_callback(
                 chat_config = await database.get_chat_config(chat)
                 user_config = await database.get_user_config(user)
                 view = _resolve_settings_view(chat_config, user_config, group)
-        else:
-            await _qset_edit(
-                client,
-                query,
-                _tr(lang, "bot.msg.quote.qs-title"),
-                _qset_language_keyboard(lang),
-            )
-            await query.answer()
+            await _qset_render(client, query, view, lang, "main")
+            await query.answer(code)
             return
-        await _qset_edit(
-            client,
-            query,
-            _tr(lang, "bot.msg.quote.qs-title"),
-            _qset_main_keyboard(view, lang),
-        )
-        await query.answer(code)
+        await _qset_render(client, query, view, lang, "lang")
+        await query.answer()
         return
     elif action == "reset":
         if group:
@@ -2714,15 +2917,10 @@ async def quote_settings_callback(
             config.privacy = False
             config.hidden = True
             await database.update_user_config(user.id, config)
-        new_chat_config = await database.get_chat_config(chat)
-        new_user_config = await database.get_user_config(user)
-        view = _resolve_settings_view(new_chat_config, new_user_config, group)
-        await _qset_edit(
-            client,
-            query,
-            _tr(lang, "bot.msg.quote.qs-title"),
-            _qset_main_keyboard(view, lang),
-        )
+        chat_config = await database.get_chat_config(chat)
+        user_config = await database.get_user_config(user)
+        view = _resolve_settings_view(chat_config, user_config, group)
+        await _qset_render(client, query, view, lang, "main")
         await query.answer(_tr(lang, "bot.msg.quote.qs-reset-done"))
         return
     await query.answer()
