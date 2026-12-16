@@ -933,9 +933,12 @@ async def quote_find_cmd(client: PyrogramClient, message: pyrogram.types.Message
                 )
             ]
         )
-    await message.reply_text(
-        _tr(lang, "bot.msg.quote.find_info"),
-        parse_mode=enums.ParseMode.HTML,
+    text, entities = _html_to_entities(_tr(lang, "bot.msg.quote.find_info"))
+    await _send_private_panel(
+        client,
+        message,
+        text,
+        entities=entities,
         reply_markup=InlineKeyboardMarkup(buttons),
     )
 
@@ -998,6 +1001,48 @@ $
             "bot.msg.group_config_saved",
             locale=chat_config.lang,
         )
+    )
+
+
+async def _send_private_panel(
+    client: PyrogramClient,
+    message: pyrogram.types.Message,
+    text: str,
+    entities=None,
+    reply_markup=None,
+):
+    """仅命令发送者可见（Telegram ephemeral message，同 quote-bot）。"""
+    chat = message.chat
+    user = message.from_user
+    if chat is None or chat.id is None:
+        return None
+    ephemeral_id = getattr(message, "ephemeral_message_id", None)
+    if ephemeral_id and user is not None:
+        try:
+            return await client.send_message(
+                chat.id,
+                text,
+                entities=entities,
+                reply_markup=reply_markup,
+                ephemeral_message_parameters=pyrogram.types.EphemeralMessageParameters(
+                    receiver_user_id=user.id
+                ),
+                reply_parameters=pyrogram.types.ReplyParameters(
+                    ephemeral_message_id=ephemeral_id
+                ),
+            )
+        except Exception as e:
+            logger.warning(
+                f"ephemeral reply failed: {e.__class__.__name__}: {e}"
+            )
+            return None
+    return await _reply_to(
+        client,
+        chat.id,
+        text,
+        getattr(message, "id", None),
+        entities=entities,
+        reply_markup=reply_markup,
     )
 
 
@@ -1069,16 +1114,39 @@ async def quote_help_menu_callback(
     lang = _lang_of(chat_config, user_config)
     plain_text, _ = _html_to_entities(_tr(lang, text_key))
     markup = _help_features_keyboard(lang, back=back)
-    try:
-        await query.edit_message_text(
-            _tr(lang, text_key),
-            parse_mode=enums.ParseMode.HTML,
-            reply_markup=markup,
-        )
-    except Exception:
-        await query.edit_message_text(plain_text, reply_markup=markup)
+    ephemeral_id = getattr(message, "ephemeral_message_id", None)
+    if ephemeral_id and user is not None and message.chat is not None:
+        try:
+            await client.edit_ephemeral_message_text(
+                message.chat.id,
+                user.id,
+                ephemeral_id,
+                _tr(lang, text_key),
+                parse_mode=enums.ParseMode.HTML,
+                reply_markup=markup,
+            )
+        except Exception:
+            try:
+                await client.edit_ephemeral_message_text(
+                    message.chat.id,
+                    user.id,
+                    ephemeral_id,
+                    plain_text,
+                    reply_markup=markup,
+                )
+            except Exception:
+                pass
+    else:
+        try:
+            await query.edit_message_text(
+                _tr(lang, text_key),
+                parse_mode=enums.ParseMode.HTML,
+                reply_markup=markup,
+            )
+        except Exception:
+            await query.edit_message_text(plain_text, reply_markup=markup)
     await query.answer()
-    if _is_group(message.chat):
+    if _is_group(message.chat) and not ephemeral_id:
         common.spawn(_auto_delete(message, 120), name="qhelp-auto-delete")
 
 
@@ -1099,11 +1167,10 @@ async def quote_help_command(client: PyrogramClient, message: pyrogram.types.Mes
         text, entities = _html_to_entities(
             _tr(lang, "bot.msg.quote.menu_features_title")
         )
-        reply = await _reply_to(
+        reply = await _send_private_panel(
             client,
-            chat.id,
+            message,
             text,
-            message.id,
             entities=entities,
             reply_markup=_help_features_keyboard(lang, back=False),
         )
@@ -1129,7 +1196,11 @@ async def quote_help_command(client: PyrogramClient, message: pyrogram.types.Mes
             entities=entities,
             reply_markup=markup,
         )
-    if _is_group(chat) and reply is not None:
+    if (
+        _is_group(chat)
+        and reply is not None
+        and getattr(reply, "ephemeral_message_id", None) is None
+    ):
         common.spawn(_auto_delete(reply, 120), name="qhelp-auto-delete")
 
 
@@ -1689,15 +1760,11 @@ def _delete_summary_text(
 ) -> str:
     lines: list[str] = []
     if deleted:
-        if len(deleted) == 1:
-            lines.append(i18n.t("bot.msg.quote.deleted", locale=lang))
-        else:
-            lines.append(
-                i18n.t("bot.msg.quote.deleted_count", locale=lang).format(
-                    count=len(deleted),
-                    ids=", ".join(str(i) for i in deleted),
-                )
+        lines.append(
+            i18n.t("bot.msg.quote.deleted_count", locale=lang).format(
+                count=len(deleted)
             )
+        )
     if missing:
         lines.append(
             i18n.t("bot.msg.quote.delete_missing", locale=lang).format(

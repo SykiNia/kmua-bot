@@ -286,7 +286,7 @@ bot:
         • <code>/qfind</code> — 按文本或作者搜索
         • <code>/qrand</code> — 随机语录
       delete_usage: "用法 /d <语录编号>"
-      deleted_count: "已删除 {count} 条语录：{ids}"
+      deleted_count: "已删除 {count} 条语录"
       delete_missing: "未找到语录：{ids}"
       delete_denied: "无权删除语录：{ids}"
       delete_invalid_ids: "无法解析的语录：{ids}"
