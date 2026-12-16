@@ -196,7 +196,7 @@ bot:
         🛠 <b>管理员设置</b>
         • <code>/qcolor [颜色]</code>、<code>/qemoji</code>、<code>/qb [风格]</code>
         • <code>/qrate</code>、<code>/qgab [数字]</code>、<code>/qarchive [on|off]</code>
-        • <code>/d 编号</code> — 按 global_id 删除语录
+        • <code>/d 编号</code> — 按 global_id 删除语录，多个用逗号分隔（如 <code>/d 1,2,3</code>）
         • <code>/qforget #编号</code>、<code>/qs</code>、<code>/qd</code>、<code>/qpos 数字</code>
         • <code>/hidden</code>、<code>/privacy</code>
       rate_vote_rated: "你 {rate_name} 了它。"
@@ -286,3 +286,7 @@ bot:
         • <code>/qfind</code> — 按文本或作者搜索
         • <code>/qrand</code> — 随机语录
       delete_usage: "用法 /d <语录编号>"
+      deleted_count: "已删除 {count} 条语录：{ids}"
+      delete_missing: "未找到语录：{ids}"
+      delete_denied: "无权删除语录：{ids}"
+      delete_invalid_ids: "无法解析的语录：{ids}"

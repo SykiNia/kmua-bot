@@ -1665,6 +1665,60 @@ async def quote_delete_random_cmd(
 # ---- legacy /d delete and quote management callbacks ------------------------
 
 
+def _parse_delete_ids(command: list[str] | None) -> list[int] | None:
+    if not command or len(command) < 2:
+        return None
+    raw = " ".join(command[1:]).replace("，", ",")
+    parts = [part.strip() for part in raw.split(",")]
+    if not parts or any(not part or not part.isdigit() for part in parts):
+        return None
+    ids: list[int] = []
+    for part in parts:
+        value = int(part)
+        if value not in ids:
+            ids.append(value)
+    return ids
+
+
+def _delete_summary_text(
+    lang: str,
+    deleted: list[int],
+    missing: list[int],
+    denied: list[int],
+    invalid: list[int],
+) -> str:
+    lines: list[str] = []
+    if deleted:
+        if len(deleted) == 1:
+            lines.append(i18n.t("bot.msg.quote.deleted", locale=lang))
+        else:
+            lines.append(
+                i18n.t("bot.msg.quote.deleted_count", locale=lang).format(
+                    count=len(deleted),
+                    ids=", ".join(str(i) for i in deleted),
+                )
+            )
+    if missing:
+        lines.append(
+            i18n.t("bot.msg.quote.delete_missing", locale=lang).format(
+                ids=", ".join(str(i) for i in missing)
+            )
+        )
+    if denied:
+        lines.append(
+            i18n.t("bot.msg.quote.delete_denied", locale=lang).format(
+                ids=", ".join(str(i) for i in denied)
+            )
+        )
+    if invalid:
+        lines.append(
+            i18n.t("bot.msg.quote.delete_invalid_ids", locale=lang).format(
+                ids=", ".join(str(i) for i in invalid)
+            )
+        )
+    return "\n".join(lines)
+
+
 @PyrogramClient.on_message(
     pyrogram.filters.command("d") & pyrogram.filters.group, group=0
 )
@@ -1674,47 +1728,63 @@ async def delete_quote_in_chat(client: PyrogramClient, message: pyrogram.types.M
     if not chat or not chat.id or not user:
         return
     chat_config = await database.get_chat_config(chat.id)
-
-    if (
-        not message.command
-        or len(message.command) < 2
-        or not message.command[1].isdigit()
-    ):
+    ids = _parse_delete_ids(message.command)
+    if ids is None:
         await message.reply_text(
             i18n.t("bot.msg.quote.delete_usage", locale=chat_config.lang)
         )
         return
 
-    quote = await database.get_quote_by_global_id(int(message.command[1]))
-    if not quote:
-        await message.reply_text(
-            i18n.t("bot.msg.quote.not_found", locale=chat_config.lang)
-        )
-        return
-
     is_admin = await common.can_user_manage_bot_in_chat(user, chat)
-    if user.id not in (quote.user_id, quote.qer_id):
-        if not is_admin:
+    deleted: list[int] = []
+    missing: list[int] = []
+    denied: list[int] = []
+    invalid: list[int] = []
+    single_denied_key = "only_delete_self"
+    for quote_id in ids:
+        quote = await database.get_quote_by_global_id(quote_id)
+        if not quote:
+            missing.append(quote_id)
+            continue
+        if user.id not in (quote.user_id, quote.qer_id):
+            if not is_admin:
+                denied.append(quote_id)
+                single_denied_key = "only_delete_self"
+                continue
+            result = common.parse_msg_link(quote.link)
+            if not result:
+                invalid.append(quote_id)
+                continue
+            quote_chat_id, _ = result
+            if quote_chat_id != chat.id:
+                denied.append(quote_id)
+                single_denied_key = "only_delete_or_group"
+                continue
+        await database.delete_quote(quote.link)
+        deleted.append(quote_id)
+
+    if len(ids) == 1:
+        if missing:
             await message.reply_text(
-                i18n.t("bot.msg.quote.only_delete_self", locale=chat_config.lang)
+                i18n.t("bot.msg.quote.not_found", locale=chat_config.lang)
             )
-            return
-        result = common.parse_msg_link(quote.link)
-        if not result:
+        elif denied:
+            await message.reply_text(
+                i18n.t(f"bot.msg.quote.{single_denied_key}", locale=chat_config.lang)
+            )
+        elif invalid:
             await message.reply_text(
                 i18n.t("bot.msg.quote.invalid_link", locale=chat_config.lang)
             )
-            return
-        quote_chat_id, _ = result
-        if quote_chat_id != chat.id:
+        else:
             await message.reply_text(
-                i18n.t("bot.msg.quote.only_delete_or_group", locale=chat_config.lang)
+                i18n.t("bot.msg.quote.deleted", locale=chat_config.lang)
             )
-            return
-
-    await database.delete_quote(quote.link)
+        return
     await message.reply_text(
-        i18n.t("bot.msg.quote.deleted", locale=chat_config.lang)
+        _delete_summary_text(
+            chat_config.lang, deleted, missing, denied, invalid
+        )
     )
 
 
@@ -1728,41 +1798,59 @@ async def delete_quote_in_private(
     if not user:
         return
     user_config = await database.get_user_config(user.id)
-    if (
-        not message.command
-        or len(message.command) < 2
-        or not message.command[1].isdigit()
-    ):
+    ids = _parse_delete_ids(message.command)
+    if ids is None:
         await message.reply_text(
             i18n.t("bot.msg.quote.delete_usage", locale=user_config.lang)
         )
         return
 
-    quote = await database.get_quote_by_global_id(int(message.command[1]))
-    if not quote:
-        await message.reply_text(
-            i18n.t("bot.msg.quote.not_found", locale=user_config.lang)
-        )
-        return
-    result = common.parse_msg_link(quote.link)
-    if not result:
-        await message.reply_text(
-            i18n.t("bot.msg.quote.invalid_link", locale=user_config.lang)
-        )
-        return
-    quote_chat_id, _ = result
-    if user.id not in (quote.user_id, quote.qer_id) and not (
-        await common.can_user_manage_bot_in_chat(user, quote_chat_id)
-    ):
-        await message.reply_text(
-            i18n.t(
-                "bot.msg.quote.only_delete_self_or_admin_in_group",
-                locale=user_config.lang,
+    deleted: list[int] = []
+    missing: list[int] = []
+    denied: list[int] = []
+    invalid: list[int] = []
+    for quote_id in ids:
+        quote = await database.get_quote_by_global_id(quote_id)
+        if not quote:
+            missing.append(quote_id)
+            continue
+        result = common.parse_msg_link(quote.link)
+        if not result:
+            invalid.append(quote_id)
+            continue
+        quote_chat_id, _ = result
+        if user.id not in (quote.user_id, quote.qer_id) and not (
+            await common.can_user_manage_bot_in_chat(user, quote_chat_id)
+        ):
+            denied.append(quote_id)
+            continue
+        await database.delete_quote(quote.link)
+        deleted.append(quote_id)
+
+    if len(ids) == 1:
+        if missing:
+            await message.reply_text(
+                i18n.t("bot.msg.quote.not_found", locale=user_config.lang)
             )
-        )
+        elif invalid:
+            await message.reply_text(
+                i18n.t("bot.msg.quote.invalid_link", locale=user_config.lang)
+            )
+        elif denied:
+            await message.reply_text(
+                i18n.t(
+                    "bot.msg.quote.only_delete_self_or_admin_in_group",
+                    locale=user_config.lang,
+                )
+            )
+        else:
+            await message.reply_text(
+                i18n.t("bot.msg.quote.deleted", locale=user_config.lang)
+            )
         return
-    await database.delete_quote(quote.link)
-    await message.reply_text(i18n.t("bot.msg.quote.deleted", locale=user_config.lang))
+    await message.reply_text(
+        _delete_summary_text(user_config.lang, deleted, missing, denied, invalid)
+    )
 
 
 @PyrogramClient.on_message(
