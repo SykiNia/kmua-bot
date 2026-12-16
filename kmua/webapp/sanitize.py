@@ -51,10 +51,6 @@ _PUBLIC_FIELDS: dict[str, tuple[str, ...]] = {
         "quote_api_url",
         "quote_api_timeout",
         "quote_bot_api_root",
-        "quote_app_url",
-        "quote_app_short_name",
-        "mini_app_url",
-        "mini_app_short_name",
     ),
     "monitoring": (
         "loop_monitor_enabled",

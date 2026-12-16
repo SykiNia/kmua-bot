@@ -110,7 +110,6 @@ class ChatConfig:
     privacy: bool = False
     random_quote_gab: int = 800
     archive_store_text: bool = True
-    app_button: bool = True
     sticker_set_name: str | None = None
     sticker_set_owner: int | None = None
     title_permissions: dict | None = None
@@ -168,7 +167,6 @@ class ChatConfig:
             privacy=bool(data.get("privacy", False)),
             random_quote_gab=int(data.get("random_quote_gab", 800) or 0),
             archive_store_text=bool(data.get("archive_store_text", True)),
-            app_button=bool(data.get("app_button", True)),
             sticker_set_name=data.get("sticker_set_name"),
             sticker_set_owner=data.get("sticker_set_owner"),
             title_permissions=raw_perms,

@@ -153,7 +153,6 @@ async def init_bot(client: Client = client):
             i18n.t("bot.cmd.qhelp", locale=app_config.lang),
             is_ephemeral=True,
         ),
-        BotCommand("qapp", i18n.t("bot.cmd.qapp", locale=app_config.lang)),
         BotCommand("setu", i18n.t("bot.cmd.setu", locale=app_config.lang)),
         BotCommand(
             "throwbottle", i18n.t("bot.cmd.throwbottle", locale=app_config.lang)

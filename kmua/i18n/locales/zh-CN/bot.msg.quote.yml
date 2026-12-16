@@ -76,19 +76,6 @@ bot:
       privacy_settings_disable: 隐私模式已关闭 🔓
       rate_settings_enable: 语录评价已启用。
       rate_settings_disable: 语录评价已禁用
-      app_info: |-
-        <b>这一切也都在语录应用中 💬</b>
-
-        翻阅语录、深入归档、追逐榜单——点击下方按钮即可打开。
-      app_not_configured: 还没有配置语录应用，无法打开。
-      app_open_quote: ✨ 打开语录
-      app_open_top_week: 🏆 本周第一
-      app_open_group: 📚 群组中的所有语录
-      app_open_root: 💫 我的群组
-      app_open_top: 🏆 完整名人堂
-      app_open_archive: 🔎 完整归档
-      app_open_settings: 🎨 预览并自定义
-      app_open_game: 🎲 猜猜是谁说的
       top_info: "<b>✨ 热门语录</b>"
       top_open: 查看热门语录
       find_info: "<b>🔍 搜索语录</b>\n点击按钮，输入语录中的词语或作者名称。"
@@ -190,7 +177,6 @@ bot:
 
         ⚙️ <b>更多功能</b>
         • 随机语录：<code>/qrand</code> · 热门语录：<code>/qtop</code> · 搜索：<code>/qfind</code>
-        • 打开语录应用：<code>/qapp</code>
         • 回忆语录：<code>/q_&lt;编号&gt;</code>
 
         🛠 <b>管理员设置</b>
@@ -219,7 +205,6 @@ bot:
       qs_rate: "评分: {value}"
       qs_gab: "自动引用: {value}"
       qs_archive: "文本存档: {value}"
-      qs_appbutton: "应用按钮: {value}"
       qs_color: "🎨 颜色"
       qs_suffix: "💟 贴纸表情"
       qs_reset: "↩️ 重置"
@@ -366,7 +351,6 @@ bot:
       qs-row-hidden: 🕵 发送者搜索
       qs-row-rate: ⭐ 评分
       qs-row-archive: 🗂 文本存档
-      qs-row-appbutton: 📱 应用按钮
       qs-btn-reset: ↩️ 全部重置
       qs-reset-done: 已重置为默认值
       menu-btn-language: 🌍 语言

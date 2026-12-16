@@ -33,7 +33,6 @@ bot:
     infographic: 渲染信息图
     rss: 管理 RSS 订阅
     qhelp: 语录使用帮助
-    qapp: 打开语录应用
     qtop: 本群热门语录
     qfind: 搜索已保存的语录
     qforget: 清除语录存档的文字 (#编号)

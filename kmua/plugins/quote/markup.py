@@ -1,4 +1,4 @@
-"""Inline keyboards for quotes (rating + quote app deep link)."""
+"""Inline keyboards for quotes (rating buttons)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,6 @@ import pyrogram
 def build_quote_keyboard(
     *,
     rate_enabled: bool = False,
-    app_url: str | None = None,
-    app_label: str | None = None,
     up: int = 0,
     down: int = 0,
     quote_id: int | None = None,
@@ -37,10 +35,6 @@ def build_quote_keyboard(
             buttons.append(
                 pyrogram.types.InlineKeyboardButton(down_label, callback_data="rate:👎")
             )
-    if app_url and app_label:
-        buttons.append(
-            pyrogram.types.InlineKeyboardButton(app_label, url=app_url)
-        )
     if not buttons:
         return None
     return pyrogram.types.InlineKeyboardMarkup([buttons])

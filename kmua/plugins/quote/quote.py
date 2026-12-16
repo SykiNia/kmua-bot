@@ -123,36 +123,6 @@ def _pick_bool(default: bool, *values) -> bool:
     return default
 
 
-def _quote_app_url() -> str:
-    return (app_config.quote_app_url or app_config.mini_app_url or "").strip()
-
-
-def _quote_app_short_name() -> str:
-    return (
-        app_config.quote_app_short_name
-        or app_config.mini_app_short_name
-        or "app"
-    ).strip()
-
-
-def _quote_app_configured() -> bool:
-    return bool(
-        _quote_app_url()
-        or (
-            app_config.quote_app_short_name
-            or app_config.mini_app_short_name
-            or ""
-        ).strip()
-    )
-
-
-def _quote_app_deep_link(username: str, start_param: str | None = None) -> str:
-    base = f"https://t.me/{username}/{_quote_app_short_name()}"
-    if start_param:
-        return f"{base}?startapp={start_param}"
-    return base
-
-
 async def _reply_to(
     client: PyrogramClient,
     chat_id: int,
@@ -433,26 +403,7 @@ async def _render_quote(
     rate_enabled = bool(
         group and is_sticker and (chat_config.rate or flag.rate)
     )
-    app_url = None
-    app_label = None
-    if (
-        group
-        and chat_config.app_button
-        and is_sticker
-        and local_id is not None
-        and client.me is not None
-        and client.me.username
-        and _quote_app_configured()
-    ):
-        app_url = _quote_app_deep_link(
-            client.me.username, f"q_{local_id}_g_{chat.id}"
-        )
-        app_label = _tr(lang, "bot.msg.quote.app_open_quote")
-    reply_markup = build_quote_keyboard(
-        rate_enabled=rate_enabled,
-        app_url=app_url,
-        app_label=app_label,
-    )
+    reply_markup = build_quote_keyboard(rate_enabled=rate_enabled)
 
     try:
         sent = await send_quote(
@@ -772,22 +723,8 @@ async def get_quote_cmd(client: PyrogramClient, message: pyrogram.types.Message)
     lang = _lang_of(chat_config, user_config)
     if quote.delivery == "sticker" or quote.file_unique_id:
         up, down = await database.get_quote_vote_counts(quote.link)
-        app_url = None
-        app_label = None
-        if (
-            _quote_app_configured()
-            and quote.local_id is not None
-            and client.me
-            and client.me.username
-        ):
-            app_url = _quote_app_deep_link(
-                client.me.username, f"q_{quote.local_id}_g_{quote.chat_id}"
-            )
-            app_label = _tr(lang, "bot.msg.quote.app_open_quote")
         markup = build_quote_keyboard(
             rate_enabled=bool(quote.rate_enabled),
-            app_url=app_url,
-            app_label=app_label,
             up=up,
             down=down,
             quote_id=quote.global_id,
@@ -834,22 +771,8 @@ async def random_quote_cmd(client: PyrogramClient, message: pyrogram.types.Messa
         return
     if quote.delivery == "sticker" or quote.file_unique_id:
         up, down = await database.get_quote_vote_counts(quote.link)
-        app_url = None
-        app_label = None
-        if (
-            _quote_app_configured()
-            and quote.local_id is not None
-            and client.me
-            and client.me.username
-        ):
-            app_url = _quote_app_deep_link(
-                client.me.username, f"q_{quote.local_id}_g_{quote.chat_id}"
-            )
-            app_label = _tr(lang, "bot.msg.quote.app_open_quote")
         markup = build_quote_keyboard(
             rate_enabled=True,
-            app_url=app_url,
-            app_label=app_label,
             up=up,
             down=down,
         )
@@ -891,15 +814,6 @@ async def quote_top_cmd(client: PyrogramClient, message: pyrogram.types.Message)
             )
         ]
     ]
-    if _quote_app_configured() and client.me and client.me.username and chat_config.app_button:
-        buttons.append(
-            [
-                InlineKeyboardButton(
-                    _tr(lang, "bot.msg.quote.app_open_top"),
-                    url=_quote_app_deep_link(client.me.username, f"top_{abs(chat.id)}"),
-                )
-            ]
-        )
     await message.reply_text(
         _tr(lang, "bot.msg.quote.top_info"),
         parse_mode=enums.ParseMode.HTML,
@@ -924,15 +838,6 @@ async def quote_find_cmd(client: PyrogramClient, message: pyrogram.types.Message
             )
         ]
     ]
-    if _quote_app_configured() and client.me and client.me.username and chat_config.app_button:
-        buttons.append(
-            [
-                InlineKeyboardButton(
-                    _tr(lang, "bot.msg.quote.app_open_archive"),
-                    url=_quote_app_deep_link(client.me.username, f"g_{chat.id}"),
-                )
-            ]
-        )
     text, entities = _html_to_entities(_tr(lang, "bot.msg.quote.find_info"))
     await _send_private_panel(
         client,
@@ -1210,53 +1115,6 @@ async def _auto_delete(message, delay: int = 120):
         await message.delete()
     except Exception:
         pass
-
-
-@PyrogramClient.on_message(filters.command("qapp"), group=0)
-async def quote_app_command(client: PyrogramClient, message: pyrogram.types.Message):
-    chat = message.chat
-    user = message.sender_chat or message.from_user
-    if not chat or not chat.id or not user:
-        return
-    chat_config = await database.get_chat_config(chat)
-    user_config = await database.get_user_config(user)
-    lang = _lang_of(chat_config, user_config)
-    if not _quote_app_configured() or client.me is None or not client.me.username:
-        await message.reply_text(_tr(lang, "bot.msg.quote.app_not_configured"))
-        return
-    username = client.me.username
-    if _is_group(chat):
-        url = _quote_app_deep_link(username, f"g_{chat.id}")
-        markup = InlineKeyboardMarkup(
-            [[InlineKeyboardButton(_tr(lang, "bot.msg.quote.app_open_root"), url=url)]]
-        )
-    elif _quote_app_url().startswith("https://"):
-        markup = InlineKeyboardMarkup(
-            [
-                [
-                    InlineKeyboardButton(
-                        _tr(lang, "bot.msg.quote.app_open_root"),
-                        web_app=pyrogram.types.WebAppInfo(url=_quote_app_url()),
-                    )
-                ]
-            ]
-        )
-    else:
-        url = _quote_app_deep_link(username)
-        markup = InlineKeyboardMarkup(
-            [[InlineKeyboardButton(_tr(lang, "bot.msg.quote.app_open_root"), url=url)]]
-        )
-    app_text, app_entities = _html_to_entities(
-        _tr(lang, "bot.msg.quote.app_info")
-    )
-    await _reply_to(
-        client,
-        chat.id,
-        app_text,
-        message.id,
-        entities=app_entities,
-        reply_markup=markup,
-    )
 
 
 # ---- settings commands -------------------------------------------------------
@@ -2124,22 +1982,8 @@ async def rate_quote_callback(
         if rated
         else _tr(lang, "bot.msg.quote.rate_vote_back"),
     )
-    app_url = None
-    app_label = None
-    if (
-        _quote_app_configured()
-        and quote.local_id is not None
-        and client.me
-        and client.me.username
-    ):
-        app_url = _quote_app_deep_link(
-            client.me.username, f"q_{quote.local_id}_g_{quote.chat_id}"
-        )
-        app_label = _tr(lang, "bot.msg.quote.app_open_quote")
     markup = build_quote_keyboard(
         rate_enabled=True,
-        app_url=app_url,
-        app_label=app_label,
         up=up,
         down=down,
     )
@@ -2224,7 +2068,6 @@ class QuoteSettingsView:
     hidden: bool = True
     rate: bool = False
     archive: bool = False
-    app_button: bool = False
 
 
 def _resolve_settings_view(
@@ -2250,7 +2093,6 @@ def _resolve_settings_view(
             hidden=chat_config.hidden,
             rate=chat_config.rate,
             archive=chat_config.archive_store_text,
-            app_button=chat_config.app_button,
         )
     q = user_config.quote
     return QuoteSettingsView(
@@ -2271,7 +2113,6 @@ def _resolve_settings_view(
         hidden=user_config.hidden,
         rate=False,
         archive=False,
-        app_button=False,
     )
 
 
@@ -2295,21 +2136,8 @@ def _qset_color_swatch(value: str) -> str:
 def _qset_main_keyboard(
     view: QuoteSettingsView,
     lang: str,
-    *,
-    username: str | None = None,
-    chat_id: int | None = None,
 ) -> InlineKeyboardMarkup:
     rows: list[list[InlineKeyboardButton]] = []
-    if _quote_app_configured() and username and (view.scope == "user" or view.app_button):
-        start_param = f"settings_{abs(chat_id)}" if view.scope == "group" and chat_id else "settings"
-        rows.append(
-            [
-                InlineKeyboardButton(
-                    _tr(lang, "bot.msg.quote.app_open_settings"),
-                    url=_quote_app_deep_link(username, start_param),
-                )
-            ]
-        )
     rows.append(
         [
             InlineKeyboardButton(
@@ -2459,7 +2287,6 @@ def _qset_category_keyboard(
         for key, label_key, value in (
             ("rate", "qs-row-rate", view.rate),
             ("archive", "qs-row-archive", view.archive),
-            ("appbutton", "qs-row-appbutton", view.app_button),
         ):
             rows.append(
                 [
@@ -2624,16 +2451,13 @@ async def quote_settings_cmd(client: PyrogramClient, message: pyrogram.types.Mes
         await _send_private_panel(client, message, text, entities=entities)
         return
     view = _resolve_settings_view(chat_config, user_config, group)
-    username = client.me.username if client.me else None
     text, entities = _html_to_entities(_tr(lang, "bot.msg.quote.qs-title"))
     await _send_private_panel(
         client,
         message,
         text,
         entities=entities,
-        reply_markup=_qset_main_keyboard(
-            view, lang, username=username, chat_id=chat.id
-        ),
+        reply_markup=_qset_main_keyboard(view, lang),
     )
 
 
@@ -2657,7 +2481,6 @@ async def quote_settings_callback(
     user_config = await database.get_user_config(user)
     lang = _lang_of(chat_config, user_config)
     view = _resolve_settings_view(chat_config, user_config, group)
-    username = client.me.username if client.me else None
     parts = str(query.data).split(":")
     action = parts[1] if len(parts) > 1 else ""
     if action == "open":
@@ -2665,7 +2488,7 @@ async def quote_settings_callback(
             client,
             query,
             _tr(lang, "bot.msg.quote.qs-title"),
-            _qset_main_keyboard(view, lang, username=username, chat_id=chat.id),
+            _qset_main_keyboard(view, lang),
         )
     elif action == "cat" and len(parts) > 2:
         cat = parts[2]
@@ -2729,7 +2552,6 @@ async def quote_settings_callback(
             "hidden": "privacy",
             "rate": "group",
             "archive": "group",
-            "appbutton": "group",
         }
         if key == "media":
             await _save_quote_settings(chat, user, group, "media", not view.media)
@@ -2773,10 +2595,6 @@ async def quote_settings_callback(
                 "archive_store_text",
                 not view.archive,
                 section="chat",
-            )
-        elif key == "appbutton" and group:
-            await _save_quote_settings(
-                chat, user, True, "app_button", not view.app_button, section="chat"
             )
         new_chat_config = await database.get_chat_config(chat)
         new_user_config = await database.get_user_config(user)
@@ -2875,7 +2693,7 @@ async def quote_settings_callback(
             client,
             query,
             _tr(lang, "bot.msg.quote.qs-title"),
-            _qset_main_keyboard(view, lang, username=username, chat_id=chat.id),
+            _qset_main_keyboard(view, lang),
         )
         await query.answer(code)
         return
@@ -2888,7 +2706,6 @@ async def quote_settings_callback(
             config.rate = True
             config.random_quote_gab = 800
             config.archive_store_text = True
-            config.app_button = True
             config.quote_probability = 1.0 / 800
             await database.update_chat_config(chat, config)
         else:
@@ -2904,7 +2721,7 @@ async def quote_settings_callback(
             client,
             query,
             _tr(lang, "bot.msg.quote.qs-title"),
-            _qset_main_keyboard(view, lang, username=username, chat_id=chat.id),
+            _qset_main_keyboard(view, lang),
         )
         await query.answer(_tr(lang, "bot.msg.quote.qs-reset-done"))
         return

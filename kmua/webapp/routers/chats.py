@@ -103,7 +103,6 @@ async def update_chat_config(
         privacy=current.privacy,
         random_quote_gab=current.random_quote_gab,
         archive_store_text=current.archive_store_text,
-        app_button=current.app_button,
         sticker_set_name=current.sticker_set_name,
         sticker_set_owner=current.sticker_set_owner,
         title_permissions=current.title_permissions,
