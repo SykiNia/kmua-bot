@@ -285,3 +285,4 @@ bot:
         • <code>/qtop</code> — 热门语录
         • <code>/qfind</code> — 按文本或作者搜索
         • <code>/qrand</code> — 随机语录
+      delete_usage: "用法：/d <global_id>，例如：/d 1"
