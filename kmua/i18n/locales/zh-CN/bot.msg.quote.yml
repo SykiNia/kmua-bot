@@ -196,6 +196,7 @@ bot:
         🛠 <b>管理员设置</b>
         • <code>/qcolor [颜色]</code>、<code>/qemoji</code>、<code>/qb [风格]</code>
         • <code>/qrate</code>、<code>/qgab [数字]</code>、<code>/qarchive [on|off]</code>
+        • <code>/d 编号</code> — 按 global_id 删除语录
         • <code>/qforget #编号</code>、<code>/qs</code>、<code>/qd</code>、<code>/qpos 数字</code>
         • <code>/hidden</code>、<code>/privacy</code>
       rate_vote_rated: "你 {rate_name} 了它。"

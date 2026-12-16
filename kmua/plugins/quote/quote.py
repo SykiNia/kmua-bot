@@ -1678,37 +1678,43 @@ async def delete_quote_in_chat(client: PyrogramClient, message: pyrogram.types.M
 
     quote_link = None
     reply_target = None
+    quote = None
 
-    if is_explicit_reply(message) and message.reply_to_message:
+    if message.command and len(message.command) > 1:
+        arg = message.command[1]
+        reply_target = message
+        if arg.isdigit():
+            quote = await database.get_quote_by_global_id(int(arg))
+        else:
+            quote_link = arg
+            if not re.match(r"^https?://t.me/.+/\d+$", quote_link, re.IGNORECASE):
+                await message.reply_text(
+                    i18n.t("bot.msg.quote.invalid_link", locale=chat_config.lang)
+                )
+                return
+    elif is_explicit_reply(message) and message.reply_to_message:
         quote_message = message.reply_to_message
         quote_link = common.get_msg_link(quote_message)
         reply_target = quote_message
-    elif message.command and len(message.command) > 1:
-        quote_link = message.command[1]
-        reply_target = message
-        if not re.match(r"^https?://t.me/.+/\d+$", quote_link, re.IGNORECASE):
-            await message.reply_text(
-                i18n.t("bot.msg.quote.invalid_link", locale=chat_config.lang)
-            )
-            return
     else:
         await message.reply_text(
             i18n.t("bot.msg.quote.reply_to_required", locale=chat_config.lang)
         )
         return
 
-    if not quote_link:
-        await message.reply_text(
-            i18n.t("bot.msg.quote.get_link_failed", locale=chat_config.lang)
-        )
-        return
-
-    quote = await database.get_quote_by_link(quote_link)
+    if quote is None and quote_link:
+        if not quote_link:
+            await message.reply_text(
+                i18n.t("bot.msg.quote.get_link_failed", locale=chat_config.lang)
+            )
+            return
+        quote = await database.get_quote_by_link(quote_link)
     if not quote:
         await message.reply_text(
             i18n.t("bot.msg.quote.not_found", locale=chat_config.lang)
         )
         return
+    quote_link = quote.link
     if user.id not in (quote.user_id, quote.qer_id):
         if not is_admin:
             await message.reply_text(
@@ -1749,13 +1755,17 @@ async def delete_quote_in_private(
             i18n.t("bot.msg.quote.invalid_link", locale=user_config.lang)
         )
         return
-    quote_link = message.command[1]
-    if not re.match(r"^https?://t.me/.+/\d+$", quote_link, re.IGNORECASE):
-        await message.reply_text(
-            i18n.t("bot.msg.quote.invalid_link", locale=user_config.lang)
-        )
-        return
-    quote = await database.get_quote_by_link(quote_link)
+    arg = message.command[1]
+    if arg.isdigit():
+        quote = await database.get_quote_by_global_id(int(arg))
+    else:
+        quote_link = arg
+        if not re.match(r"^https?://t.me/.+/\d+$", quote_link, re.IGNORECASE):
+            await message.reply_text(
+                i18n.t("bot.msg.quote.invalid_link", locale=user_config.lang)
+            )
+            return
+        quote = await database.get_quote_by_link(quote_link)
     if not quote:
         await message.reply_text(
             i18n.t("bot.msg.quote.not_found", locale=user_config.lang)

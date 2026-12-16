@@ -3,7 +3,7 @@ import re
 import pyrogram
 from pyrogram.client import Client
 
-from kmua import database
+from kmua import common, database
 from kmua.logger import logger
 from kmua.plugins.quote import utils as quote_utils
 
@@ -23,18 +23,59 @@ def _rating_markup(quote):
     )
 
 
+class QuoteStickerResult(pyrogram.types.InlineQueryResultCachedSticker):
+    """Cached sticker result that also shows a visible title (global_id)."""
+
+    def __init__(self, sticker_file_id, title: str, description: str = "", **kwargs):
+        super().__init__(sticker_file_id, **kwargs)
+        self.title = title
+        self.description = description
+
+    async def write(self, client):
+        result = await super().write(client)
+        result.title = self.title
+        if self.description:
+            result.description = self.description
+        return result
+
+
+def _with_id_button(markup, quote):
+    if getattr(quote, "global_id", None) is None:
+        return markup
+    if not quote.link or not common.is_valid_telegram_url(quote.link):
+        return markup
+    rows = list(markup.inline_keyboard) if markup is not None else []
+    rows.append(
+        [
+            pyrogram.types.InlineKeyboardButton(
+                f"#{quote.global_id}", url=quote.link
+            )
+        ]
+    )
+    return pyrogram.types.InlineKeyboardMarkup(rows)
+
+
 def _quote_result(quote) -> pyrogram.types.InlineQueryResult | None:
     if not quote.img:
         return None
-    markup = quote_utils.build_quote_reply_markup(quote)
+    markup = _with_id_button(
+        _rating_markup(quote) or quote_utils.build_quote_reply_markup(quote),
+        quote,
+    )
+    global_id = getattr(quote, "global_id", None)
+    title = f"#{global_id}" if global_id is not None else (quote.text or "")
+    description = (quote.text or "")[:100]
     if getattr(quote, "delivery", "photo") == "sticker" or getattr(quote, "file_unique_id", None):
-        return pyrogram.types.InlineQueryResultCachedSticker(
+        return QuoteStickerResult(
             quote.img,
-            reply_markup=_rating_markup(quote) or markup,
+            title=title,
+            description=description,
+            reply_markup=markup,
         )
     return pyrogram.types.InlineQueryResultCachedPhoto(
         quote.img,
-        title=quote.text or "",
+        title=title,
+        description=description,
         reply_markup=markup,
     )
 
