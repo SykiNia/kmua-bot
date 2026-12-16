@@ -87,6 +87,15 @@ agent_prompt = ''''''
 # [agent_search.duckduckgo]
 # # Keyless fallback; kept last here so paid backends get the first chance.
 
+# 语录图片渲染服务 quote-api 地址
+quote_api_url = "http://127.0.0.1:4888"
+# 传给 quote-api 的 Bot API 根地址（自建 Bot API 服务器时修改）
+quote_bot_api_root = "https://api.telegram.org"
+# 语录 Mini App，仅 /qapp 与语录按钮使用；不配置时 /qapp 会提示未配置
+# quote_app_url = "https://example.com/quote-app"
+# quote_app_short_name = "app"
+# 也兼容 quote-bot 的变量名: mini_app_url / mini_app_short_name
+
 manyacg_api_url = "https://api.manyacg.top/v1"
 manyacg_api_key = ""
 manyacg_channel = "MoreACG"

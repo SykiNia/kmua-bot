@@ -126,7 +126,6 @@ export interface ChatConfig {
   delete_events_enabled: boolean;
   unpin_channel_pin_enabled: boolean;
   quote_probability: number;
-  quote_pin_message: boolean;
   title_permissions: Record<string, boolean>;
   greeting: string | null;
   ai_reply: boolean;

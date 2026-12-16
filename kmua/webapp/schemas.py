@@ -269,7 +269,6 @@ class ChatConfigOut(ApiModel):
     delete_events_enabled: bool
     unpin_channel_pin_enabled: bool
     quote_probability: float
-    quote_pin_message: bool
     title_permissions: dict[str, bool]
     greeting: str | None
     ai_reply: bool
@@ -301,7 +300,6 @@ class ChatConfigIn(ApiModel):
     delete_events_enabled: bool
     unpin_channel_pin_enabled: bool
     quote_probability: float = Field(ge=0.0, le=1.0)
-    quote_pin_message: bool
     greeting: str | None = Field(default=None, max_length=1024)
     ai_reply: bool
     ai_reply_other_bots_enabled: bool

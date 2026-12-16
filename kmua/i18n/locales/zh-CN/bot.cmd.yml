@@ -32,3 +32,21 @@ bot:
     reload: 重载配置文件
     infographic: 渲染信息图
     rss: 管理 RSS 订阅
+    qhelp: 语录使用帮助
+    qapp: 打开语录应用
+    qtop: 本群热门语录
+    qfind: 搜索已保存的语录
+    qforget: 清除语录存档的文字 (#编号)
+    qsettings: 语录设置
+    qcolor: 设置语录默认背景色
+    qb: 设置语录表情符号风格
+    qemoji: 设置语录贴纸表情后缀
+    hidden: 切换发送者搜索
+    privacy: 切换隐私模式
+    qrate: 切换语录评价
+    qgab: 设置随机语录频率
+    qarchive: 切换语录文本存档
+    qs: 保存贴纸到群组贴纸包
+    qd: 从群组贴纸包删除贴纸
+    qpos: 移动贴纸在贴纸包中的位置
+    qdrand: 从随机语录集合中移除

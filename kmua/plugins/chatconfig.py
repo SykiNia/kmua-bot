@@ -39,10 +39,6 @@ class ChatConfigMarkup:
                         f"{i18n.t('bot.button.chat_config.delete_events', locale=self.lang)} {self.get_status_emoji(self.chat_config.delete_events_enabled)}",
                         callback_data=self.get_callback_data("delete_events_enabled"),
                     ),
-                    InlineKeyboardButton(
-                        f"{i18n.t('bot.button.chat_config.quote_pin_message', locale=self.lang)} {self.get_status_emoji(self.chat_config.quote_pin_message)}",
-                        callback_data=self.get_callback_data("quote_pin_message"),
-                    ),
                 ],
                 [
                     InlineKeyboardButton(
@@ -171,8 +167,6 @@ async def config_chat(client: Client, callback_query: pyrogram.types.CallbackQue
                 chat_config.unpin_channel_pin_enabled = (
                     not chat_config.unpin_channel_pin_enabled
                 )
-            case "quote_pin_message":
-                chat_config.quote_pin_message = not chat_config.quote_pin_message
             case "ai_reply":
                 chat_config.ai_reply = not chat_config.ai_reply
             case "setu_enabled":

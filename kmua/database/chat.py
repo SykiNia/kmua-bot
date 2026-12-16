@@ -17,7 +17,7 @@ from kmua.config import app_config, runtime_config
 from kmua.database import pagination
 
 from .db import AsyncSessionFactory, with_session, with_tx
-from .models import ChatConfig, ChatData, UserChatAssociation
+from .models import ChatConfig, ChatData, QuoteSettings, UserChatAssociation
 
 # Bounded LRU cache of synced chat identity snapshots:
 # key: chat_id, value: (title, username)
@@ -47,6 +47,7 @@ def _clone_title_permissions(raw: dict | str | None) -> dict | None:
 def _clone_chat_config(cfg: ChatConfig) -> ChatConfig:
     return replace(
         cfg,
+        quote=replace(cfg.quote) if isinstance(cfg.quote, QuoteSettings) else QuoteSettings(),
         title_permissions=_clone_title_permissions(cfg.title_permissions),
         parse_sites_enabled=(
             dict(cfg.parse_sites_enabled)
@@ -360,6 +361,8 @@ async def update_chat_config_fields(
     for name, value in fields.items():
         if not hasattr(config, name):
             raise ValueError(f"Unknown chat config field: {name}")
+        if name == "quote" and isinstance(value, dict):
+            value = QuoteSettings.from_dict(value)
         setattr(config, name, value)
     chat_data.chat_config = config
     _l1_set_chat_config(chat_id, config)

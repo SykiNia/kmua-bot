@@ -26,3 +26,261 @@ bot:
       no_text: (无文本)
       invalid_link: 请提供1个有效的语录消息链接
       only_delete_self_or_admin_in_group: 你只能删除自己的或由你管理的群组的语录哦
+      forwarded_from: "转发自 {name}"
+      forwarded_message: "转发的消息"
+      kind_photo: 图片
+      kind_sticker: 贴纸
+      kind_voice: 语音消息
+      kind_video: 视频
+      kind_gif: GIF
+      kind_video_note: 视频消息
+      kind_document: 文件
+      kind_audio: 音频
+      kind_poll: 投票
+      kind_location: 位置
+      kind_contact: 联系人
+      kind_story: 动态
+      unsupported: 此消息类型不支持引用
+      checklist: 清单
+      checklist_progress: "已完成 {done}/{total}"
+      tag_owner: 群主
+      tag_admin: 管理员
+      service_joined: 加入了群组
+      service_added: "添加了 {names}"
+      service_left: 退出了群组
+      service_removed: "移除了 {name}"
+      service_title: "将群组名称更改为「{title}」"
+      service_photo: 更换了群组头像
+      service_photo_removed: 移除了群组头像
+      service_group_created: 创建了群组
+      service_channel_created: 创建了频道
+      service_pinned: 置顶了一条消息
+      service_pinned_text: "置顶了「{text}」"
+      service_video_started: 发起了视频聊天
+      service_video_ended: 视频聊天已结束
+      service_video_scheduled_soon: 预定了视频聊天
+      service_topic_closed: 关闭了话题
+      service_topic_reopened: 重新开启了话题
+      service_general_hidden: 隐藏了「General」话题
+      service_general_unhidden: 重新显示了「General」话题
+      service_topic_renamed: "将话题重命名为「{name}」"
+      service_topic_icon: 更换了话题图标
+      rate_limit: "⏳ 请求过多！请等待 {seconds} 秒后再创建新的语录。"
+      empty_forward: 请回复或转发你想引用的消息✨
+      random_empty: 此群中还没有高分语录！开始评价消息吧
+      random_gab: "随机语录频率设置为 {gab} ✨"
+      hidden_settings_enable: 发送者搜索已启用 🔍
+      hidden_settings_disable: 发送者搜索已禁用 🔄
+      privacy_settings_enable: "隐私模式已激活 🔒\n\n在语录中，你的头像和表情状态将被隐藏——只显示名字和首字母。保存的语录不会关联到你。"
+      privacy_settings_enable_group: "已为本群组激活隐私模式 🔒\n\n在此保存的语录不会关联到其作者。"
+      privacy_settings_disable: 隐私模式已关闭 🔓
+      rate_settings_enable: 语录评价已启用。
+      rate_settings_disable: 语录评价已禁用
+      app_info: |-
+        <b>这一切也都在语录应用中 💬</b>
+
+        翻阅语录、深入归档、追逐榜单——点击下方按钮即可打开。
+      app_not_configured: 还没有配置语录应用，无法打开。
+      app_open_quote: ✨ 打开语录
+      app_open_top_week: 🏆 本周第一
+      app_open_group: 📚 群组中的所有语录
+      app_open_root: 💫 我的群组
+      app_open_top: 🏆 完整名人堂
+      app_open_archive: 🔎 完整归档
+      app_open_settings: 🎨 预览并自定义
+      app_open_game: 🎲 猜猜是谁说的
+      top_info: "<b>✨ 热门语录</b>"
+      top_open: 查看热门语录
+      find_info: "<b>🔍 搜索语录</b>\n点击按钮，输入语录中的词语或作者名称。"
+      find_open: 搜索语录
+      qcolor_set: "<b>太好了！</b> 语录背景已更改为：<code>{background}</code> 🎨"
+      qb_set: "<b>完成！</b> 表情符号样式更改为：<code>{brand}</code> ✨"
+      qemoji_info: |-
+        <b>选择你的语录表情符号！</b>
+
+        • 设置自定义表情：<code>/qemoji</code>💜
+        • 使用随机表情：<code>/qemoji random</code>
+        • 清除表情：<code>/qemoji clear</code>
+      qemoji_done: 表情符号样式已更新！✨
+      qarchive_on: "✅ 语录文本存档<b>已启用</b>。新语录将连同文本和作者一起存储。"
+      qarchive_off: "⏸ 语录文本存档<b>已禁用</b>。新语录将仅存储贴纸和评分。"
+      qarchive_status_on: |-
+        当前状态：<b>已启用</b>。
+
+        <code>/qarchive off</code> — 禁用
+      qarchive_status_off: |-
+        当前状态：<b>已禁用</b>。
+
+        <code>/qarchive on</code> — 启用
+      qarchive_usage: |-
+        切换此群组的语录文本存档。
+
+        <code>/qarchive on</code> 或 <code>/qarchive off</code>
+      qforget_usage: "请指定语录编号：<code>/qforget 142</code>"
+      qforget_not_found: "在此群组中未找到语录 #{local}。"
+      qforget_not_author: 只有语录作者、创建者或群组管理员才能删除其存档内容。
+      qforget_forgotten: "✅ 语录 #{local} 已遗忘。贴纸和投票保留，但文本和作者已从存档中移除。"
+      qforget_already_forgotten: "语录 #{local} 此前已被遗忘。"
+      qforget_not_yet_archived: "语录 #{local} 没有文本（创建于存档之前）。"
+      sticker_fstik: 为了将此保存到你的个人贴纸包，请转发到 @fStikBot 🎨
+      sticker_empty_forward: 请回复你想保存的贴纸、照片或图片✨
+      sticker_save_suc: '成功添加到你的<a href="{link}">群组贴纸包</a>✨'
+      sticker_save_error_animated: 抱歉，我暂时无法保存动画贴纸 😅
+      sticker_save_error_telegram: |-
+        <b>糟糕！</b> 出现错误
+      sticker_save_error_need_creator: '<b>快到了！</b> {creator}需要先发送给我一条消息才能保存贴纸'
+      sticker_delete_suc: '已从你的<a href="{link}">群组贴纸包</a>中移除 🗑'
+      sticker_delete_empty_reply: 请回复你想删除的贴纸 🗑
+      sticker_delete_random_suc: 已从随机集合中移除 🗑
+      sticker_delete_random_not_found: 此语录不在数据库中 🤔
+      sticker_delete_error_telegram: |-
+        <b>无法移除贴纸 😕</b>
+        {reason}
+      sticker_delete_error_not_found: 贴纸在包中不存在 🤔
+      sticker_delete_error_rights: 我没有删除此贴纸的权限 🔒
+      sticker_delete_error_generic: 发生了错误。请稍后再试 ⚠️
+      sticker_move_usage: 请回复群组贴纸包中的贴纸并附上新位置，例如 <code>/qpos 1</code> 📌
+      sticker_move_suc: '已移动到你的<a href="{link}">群组贴纸包</a>的第 {position} 位 📌'
+      sticker_save_error_too_large: 图片太大了（最大 2048×2048）。请尝试小一点的 📐
+      api_error: |-
+        <b>糟糕！出错了 😅</b>
+        请稍等片刻再试！
+      errors_api_down: 😕 语录服务暂时不可用。请稍后再试。
+      errors_rate_limit: "⏳ 请求过多！请等待 {seconds} 秒后再创建新的语录。"
+      errors_file_too_large: 📸 媒体文件太大（最大 5MB）。尝试使用较小的图像或视频。
+      errors_invalid_format: |-
+        ❌ 不支持的文件格式。我支持以下格式：
+        • 图片（JPG, PNG, WEBP）
+        • 视频（MP4）
+        • 贴纸
+        • 文本消息
+      errors_telegram_error: |-
+        ⚠️ Telegram 错误
+
+        这通常发生在：文件太大、贴纸包已满或机器人权限不足。
+      errors_generic_error: 😅 哎呀！出了点问题
+      errors_no_rights_send_documents: 🚫 我没有权限在此聊天中发送文件。
+      errors_no_rights_send_stickers: 🚫 我没有权限在此聊天中发送贴纸。
+      errors_no_rights_send_photos: 🚫 我没有权限在此聊天中发送照片。
+      errors_chat_write_forbidden: 🚫 我无法在此聊天中发送消息。
+      errors_sticker_set_invalid: 🔄 贴纸包存在问题，正在创建新的语录...
+      errors_sticker_set_full: 📦 贴纸包已满，你的语录将被作为普通贴纸发送。
+      errors_bot_blocked: 🚫 你已屏蔽了此机器人。
+      errors_user_deactivated: 👤 目标用户账号已被停用或删除。
+      errors_message_too_long: 📝 引用的消息太长，请尝试引用较少的消息或较短的文本。
+      errors_network_error: 🌐 出现连接问题，请稍后重试。
+      errors_timeout_error: ⏱️ 请求耗时过长，请尝试使用更简单的语录重试。
+      help: |-
+        <b>✨ 语录：快速 &amp; 简单的引用！✨</b>
+
+        📱 <b>基本语录</b>
+        • 回复一条消息并输入 <code>/q</code> 来引用它。
+        • 多条引用：回复多条消息中的第一条，输入 <code>/q [数字]</code>（例如 <code>/q 3</code>）。
+        • 在私聊中：直接转发消息给机器人。
+
+        🎨 <b>自定义你的语录</b>
+        • 颜色：<code>/q red</code>、<code>/q #cbafff</code>、<code>/q random</code>
+        • 媒体：<code>/q m</code> 或 <code>/q media</code>；裁剪 <code>/q c</code>
+        • 保留回复：<code>/q r</code> 或 <code>/q reply</code>
+        • 图片格式：<code>/q i</code>、<code>/q p</code> 或 <code>/q png</code>
+        • 缩放：<code>/q s1.5</code>；故事：<code>/q s</code>
+
+        💡 <b>酷组合</b>
+        • <code>/q white rp</code>、<code>/q i red</code>、<code>/q r #cbafff m</code>
+
+        ⚙️ <b>更多功能</b>
+        • 随机语录：<code>/qrand</code> · 热门语录：<code>/qtop</code> · 搜索：<code>/qfind</code>
+        • 打开语录应用：<code>/qapp</code>
+        • 回忆语录：<code>/q_&lt;编号&gt;</code>
+
+        🛠 <b>管理员设置</b>
+        • <code>/qcolor [颜色]</code>、<code>/qemoji</code>、<code>/qb [风格]</code>
+        • <code>/qrate</code>、<code>/qgab [数字]</code>、<code>/qarchive [on|off]</code>
+        • <code>/qforget #编号</code>、<code>/qs</code>、<code>/qd</code>、<code>/qpos 数字</code>
+        • <code>/hidden</code>、<code>/privacy</code>
+      rate_vote_rated: "你 {rate_name} 了它。"
+      rate_vote_back: 你的投票已被撤销
+      qs_title: "⚙️ 语录设置"
+      qs_on: 开
+      qs_off: 关
+      qs_format: "格式: {value}"
+      qs_partial: "部分引用: {value}"
+      qs_media: "媒体: {value}"
+      qs_reply: "显示回复: {value}"
+      qs_crop: "裁剪: {value}"
+      qs_sendertag: "作者身份: {value}"
+      qs_topic: "话题标题: {value}"
+      qs_brand: "表情风格: {value}"
+      qs_style: "气泡样式: {value}"
+      qs_backdrop: "背景: {value}"
+      qs_privacy: "隐私: {value}"
+      qs_hidden: "发送者搜索: {value}"
+      qs_rate: "评分: {value}"
+      qs_gab: "自动引用: {value}"
+      qs_archive: "文本存档: {value}"
+      qs_appbutton: "应用按钮: {value}"
+      qs_color: "🎨 颜色"
+      qs_suffix: "💟 贴纸表情"
+      qs_reset: "↩️ 重置"
+      qs_reset_done: 已重置为默认值
+      btn_add_group: ➕ 添加到群组
+      menu_btn_back: ← 返回
+      menu_features_title: |-
+        <b>✨ 我能做什么？</b>
+        点击功能了解更多：
+      menu_features_btn_basics: 📱 基础
+      menu_features_btn_colors: 🎨 颜色与样式
+      menu_features_btn_media: 🖼 媒体
+      menu_features_btn_group: 👥 群组功能
+      menu_features_basics_title: |-
+        <b>📱 基本语录</b>
+
+        <b>在群组中：</b>
+        回复任何消息并使用 <code>/q</code>
+
+        <b>在私聊中：</b>
+        转发消息给我
+
+        <b>多条消息：</b>
+        <code>/q 3</code> — 回复的消息 + 下方 2 条
+        <code>/q -3</code> — 回复的消息 + 上方 2 条
+      menu_features_colors_title: |-
+        <b>🎨 颜色与样式</b>
+
+        <b>基本颜色：</b>
+        <code>/q red</code>, <code>/q blue</code>, <code>/q green</code>
+
+        <b>自定义颜色：</b>
+        <code>/q #ff69b4</code>
+
+        <b>随机颜色：</b>
+        <code>/q random</code>
+
+        <b>渐变：</b>
+        <code>/q red//blue</code>
+      menu_features_media_title: |-
+        <b>🖼 媒体选项</b>
+
+        <b>包含媒体：</b>
+        <code>/q m</code> 或 <code>/q media</code>
+
+        <b>裁剪媒体：</b>
+        <code>/q c</code> 或 <code>/q crop</code>
+
+        <b>显示回复：</b>
+        <code>/q r</code> 或 <code>/q reply</code>
+
+        <b>作为图片：</b>
+        <code>/q img</code> 或 <code>/q png</code>
+      menu_features_group_title: |-
+        <b>👥 群组功能</b>
+
+        <b>管理员：</b>
+        • <code>/qcolor blue</code> — 默认颜色
+        • <code>/qrate</code> — 启用评分
+        • <code>/qs</code> — 保存到贴纸包
+
+        <b>所有人：</b>
+        • <code>/qtop</code> — 热门语录
+        • <code>/qfind</code> — 按文本或作者搜索
+        • <code>/qrand</code> — 随机语录

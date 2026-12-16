@@ -26,7 +26,7 @@ export interface ToggleGroup {
 export const TOGGLE_GROUPS: ToggleGroup[] = [
   {
     labelKey: "interaction",
-    keys: ["waifu_enabled", "quote_pin_message", "pick_bottle_enabled"],
+    keys: ["waifu_enabled", "pick_bottle_enabled"],
   },
   {
     labelKey: "ai",

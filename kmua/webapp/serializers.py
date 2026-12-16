@@ -68,7 +68,6 @@ def chat_config_out(config: ChatConfig) -> ChatConfigOut:
         delete_events_enabled=config.delete_events_enabled,
         unpin_channel_pin_enabled=config.unpin_channel_pin_enabled,
         quote_probability=config.quote_probability,
-        quote_pin_message=config.quote_pin_message,
         title_permissions=_normalize_permissions(config.title_permissions),
         greeting=config.greeting,
         ai_reply=config.ai_reply,

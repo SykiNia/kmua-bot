@@ -30,7 +30,6 @@ const config = {
   delete_events_enabled: false,
   unpin_channel_pin_enabled: true,
   quote_probability: 0.125,
-  quote_pin_message: true,
   title_permissions: { can_change_info: true, can_delete_messages: true },
   greeting: "欢迎 ${user} 来到 ${chat}，今天也要开心喵～",
   ai_reply: true,

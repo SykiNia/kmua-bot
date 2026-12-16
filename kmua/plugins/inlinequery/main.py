@@ -1,4 +1,5 @@
 import asyncio
+import re
 from io import BytesIO
 
 from pyrogram import enums, types
@@ -11,7 +12,7 @@ from kmua.logger import logger
 from kmua.plugins.inlinequery.manomeme import handle_manomeme
 
 from . import hack, manomeme
-from .quote import query_quote
+from .quote import query_quote, query_quote_group
 
 
 @Client.on_inline_query()
@@ -154,6 +155,23 @@ async def inline_query_handler(client: Client, query: types.InlineQuery):
             await query_quote(client, query, chat_id, text)
             return
         await query_quote(client, query, text=text)
+    elif re.match(r"^(top|find):(-?\d+)$", datas[0]):
+        # quote-bot inline scope: top:<chat_id> / find:<chat_id>
+        scope, raw_chat_id = datas[0].split(":", 1)
+        chat_id = int(raw_chat_id)
+        text = " ".join(datas[1:]).strip()
+        try:
+            offset = int(query.offset or "0")
+        except ValueError:
+            offset = 0
+        await query_quote_group(client, query, chat_id, scope, text, offset)
+    elif datas[0] == "liked" or datas[0].startswith("liked "):
+        text = " ".join(datas[1:]).strip()
+        try:
+            offset = int(query.offset or "0")
+        except ValueError:
+            offset = 0
+        await query_quote_group(client, query, 0, "liked", text, offset)
     elif datas[0].startswith("ms"):
         # manosaba memes
         datas = datas[1:]

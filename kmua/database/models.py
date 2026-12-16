@@ -33,10 +33,53 @@ class Base(DeclarativeBase):
 
 
 @dataclass
+class QuoteSettings:
+    """Per-user or per-chat quote look settings (ported from quote-bot)."""
+
+    background_color: str | None = None
+    emoji_suffix: str | None = None
+    emoji_brand: str | None = None
+    style: str | None = None
+    backdrop: str | None = None
+    partial_mode: str | None = None
+    format: str | None = None
+    media: bool | None = None
+    show_reply: bool | None = None
+    crop: bool | None = None
+    sender_tag: bool | None = None
+    show_topic: bool | None = None
+
+    @classmethod
+    def from_dict(cls, data: dict | None) -> "QuoteSettings":
+        if not isinstance(data, dict):
+            return cls()
+        return cls(
+            background_color=data.get("background_color"),
+            emoji_suffix=data.get("emoji_suffix"),
+            emoji_brand=data.get("emoji_brand"),
+            style=data.get("style"),
+            backdrop=data.get("backdrop"),
+            partial_mode=data.get("partial_mode"),
+            format=data.get("format"),
+            media=data.get("media"),
+            show_reply=data.get("show_reply"),
+            crop=data.get("crop"),
+            sender_tag=data.get("sender_tag"),
+            show_topic=data.get("show_topic"),
+        )
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass
 class UserConfig:
     lang: str = "zh-CN"
     affection: int = 0
     coins: int = 144 * 16
+    privacy: bool = False
+    hidden: bool = True
+    quote: QuoteSettings = field(default_factory=QuoteSettings)
 
     @classmethod
     def from_dict(cls, data: dict | None) -> "UserConfig":
@@ -46,6 +89,9 @@ class UserConfig:
             lang=data.get("lang", "zh-CN"),
             coins=data.get("coins", 144 * 16),
             affection=data.get("affection", 0),
+            privacy=bool(data.get("privacy", False)),
+            hidden=bool(data.get("hidden", True)),
+            quote=QuoteSettings.from_dict(data.get("quote")),
         )
 
     def to_dict(self) -> dict:
@@ -58,7 +104,15 @@ class ChatConfig:
     delete_events_enabled: bool = False
     unpin_channel_pin_enabled: bool = False
     quote_probability: float = 0.001
-    quote_pin_message: bool = True
+    quote: QuoteSettings = field(default_factory=QuoteSettings)
+    rate: bool = True
+    hidden: bool = True
+    privacy: bool = False
+    random_quote_gab: int = 800
+    archive_store_text: bool = True
+    app_button: bool = True
+    sticker_set_name: str | None = None
+    sticker_set_owner: int | None = None
     title_permissions: dict | None = None
     greeting: str | None = None
     ai_reply: bool = True
@@ -108,7 +162,15 @@ class ChatConfig:
             delete_events_enabled=data.get("delete_events_enabled", False),
             unpin_channel_pin_enabled=data.get("unpin_channel_pin_enabled", False),
             quote_probability=data.get("quote_probability", 0.001),
-            quote_pin_message=data.get("quote_pin_message", False),
+            quote=QuoteSettings.from_dict(data.get("quote")),
+            rate=bool(data.get("rate", True)),
+            hidden=bool(data.get("hidden", True)),
+            privacy=bool(data.get("privacy", False)),
+            random_quote_gab=int(data.get("random_quote_gab", 800) or 0),
+            archive_store_text=bool(data.get("archive_store_text", True)),
+            app_button=bool(data.get("app_button", True)),
+            sticker_set_name=data.get("sticker_set_name"),
+            sticker_set_owner=data.get("sticker_set_owner"),
             title_permissions=raw_perms,
             greeting=data.get("greeting", None),
             ai_reply=data.get("ai_reply", True),
@@ -394,6 +456,26 @@ class Quote(Base):
     message_id: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
     text: Mapped[str | None] = mapped_column(String(4096), nullable=True)
     img: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    # quote-bot 兼容字段：贴纸 file id/unique id、每组自增编号与全局编号。
+    file_unique_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True, index=True
+    )
+    local_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
+    global_id: Mapped[int | None] = mapped_column(
+        BigInteger, nullable=True, unique=True, index=True
+    )
+    delivery: Mapped[str] = mapped_column(String(16), default="photo")
+    payload: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    authors: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    message_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    has_voice: Mapped[bool] = mapped_column(Boolean, default=False)
+    has_media: Mapped[bool] = mapped_column(Boolean, default=False)
+    source: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    rate_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    rate_score: Mapped[int] = mapped_column(Integer, default=0)
+    forgotten_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # Read by the panel's "recent activity" counters, which filter a date window
     # over the whole table.
     created_at: Mapped[datetime] = mapped_column(
@@ -420,6 +502,24 @@ class Quote(Base):
 
     def __repr__(self) -> str:
         return f"<Quote(link='{self.link}', chat_id={self.chat_id}, user_id={self.user_id})>"
+
+
+class QuoteVote(Base):
+    """One user's 👍/👎 vote on a quote (port of quote-bot's rate.votes)."""
+
+    __tablename__ = "quote_votes"
+
+    quote_link: Mapped[str] = mapped_column(
+        String(256),
+        ForeignKey("quotes.link", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    value: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
 
 
 class Bottle(Base):

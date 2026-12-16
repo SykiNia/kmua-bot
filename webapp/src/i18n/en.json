@@ -170,7 +170,6 @@
     "waifu_enabled": "Daily waifu",
     "delete_events_enabled": "Delete join and leave messages",
     "unpin_channel_pin_enabled": "Unpin channel pins",
-    "quote_pin_message": "Pin quoted messages",
     "ai_reply": "AI reply",
     "ai_reply_other_bots_enabled": "Reply to other bots",
     "ai_comment": "Comment on channel posts",

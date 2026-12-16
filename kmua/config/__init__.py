@@ -194,6 +194,18 @@ class _AppConfig(pydantic.BaseModel):
     cache_message_object_per_chat_limit: int = 50
     cachettl_sync_members: int = 86400
 
+    # 语录图片渲染服务 (quote-api, https://github.com/LyoSU/quote-api)
+    quote_api_url: str = "http://127.0.0.1:4888"
+    quote_api_timeout: float = 30.0
+    # 传给 quote-api 的 Bot API 根地址 (自建 Bot API 服务器时修改)
+    quote_bot_api_root: str = "https://api.telegram.org"
+    # 语录 Mini App (/qapp 专用；不影响 kmua 自己的面板/MenuButton)
+    # 兼容 quote-bot 的 MINI_APP_URL / MINI_APP_SHORT_NAME 命名。
+    quote_app_url: str = ""
+    quote_app_short_name: str = ""
+    mini_app_url: str = ""
+    mini_app_short_name: str = ""
+
     # manyacg https://github.com/krau/manyacg
     manyacg_api_url: str = "https://api.manyacg.top/v1"
     manyacg_api_key: str | None = None

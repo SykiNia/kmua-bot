@@ -170,7 +170,6 @@
     "waifu_enabled": "抽老婆",
     "delete_events_enabled": "删除入群退群消息",
     "unpin_channel_pin_enabled": "解除频道置顶",
-    "quote_pin_message": "语录自动置顶",
     "ai_reply": "AI 回复",
     "ai_reply_other_bots_enabled": "回复其他 Bot",
     "ai_comment": "AI 评论频道帖子",

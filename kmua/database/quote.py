@@ -1,3 +1,4 @@
+import datetime
 import random
 from collections.abc import Sequence
 
@@ -8,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from kmua.config import app_config, runtime_config
 from kmua.database import pagination
 from kmua.database.db import with_session, with_tx
-from kmua.database.models import ChatData, Quote, UserChatAssociation, UserData
+from kmua.database.models import ChatData, Quote, QuoteVote, UserChatAssociation, UserData
 
 
 def _build_text_search_condition(query: str) -> sqlalchemy.ColumnElement[bool]:
@@ -59,22 +60,63 @@ async def add_quote(
     message_id: int,
     text: str | None = None,
     img: str | None = None,
+    file_unique_id: str | None = None,
+    delivery: str = "photo",
+    payload: dict | None = None,
+    authors: list | None = None,
+    message_count: int | None = None,
+    has_voice: bool = False,
+    has_media: bool = False,
+    source: dict | None = None,
+    rate_enabled: bool = False,
+    forgotten_at=None,
     session: AsyncSession | None = None,
-):
+) -> Quote:
     assert session is not None
 
-    if await session.get(Quote, link):
-        return
-    quote = Quote(
-        chat_id=chat.id,
-        user_id=user.id,
-        message_id=message_id,
-        link=link,
-        qer_id=qer.id,
-        text=text,
-        img=img,
-    )
-    session.add(quote)
+    quote = await session.get(Quote, link)
+    if quote is None:
+        quote = Quote(
+            link=link,
+            chat_id=chat.id,
+            user_id=user.id,
+            message_id=message_id,
+            qer_id=qer.id,
+        )
+        session.add(quote)
+    if quote.local_id is None:
+        local_max = (
+            await session.execute(
+                sqlalchemy.select(sqlalchemy.func.max(Quote.local_id)).where(
+                    Quote.chat_id == chat.id
+                )
+            )
+        ).scalar_one_or_none()
+        quote.local_id = int(local_max or 0) + 1
+    if quote.global_id is None:
+        global_max = (
+            await session.execute(
+                sqlalchemy.select(sqlalchemy.func.max(Quote.global_id))
+            )
+        ).scalar_one_or_none()
+        quote.global_id = int(global_max or 0) + 1
+    quote.message_id = message_id
+    quote.qer_id = qer.id
+    quote.text = text
+    if img is not None:
+        quote.img = img
+    quote.file_unique_id = file_unique_id
+    quote.delivery = delivery
+    quote.payload = payload
+    quote.authors = authors
+    quote.message_count = message_count
+    quote.has_voice = has_voice
+    quote.has_media = has_media
+    quote.source = source
+    quote.rate_enabled = rate_enabled
+    quote.forgotten_at = forgotten_at
+    await session.flush()
+    return quote
 
 
 @with_session
@@ -289,3 +331,310 @@ async def count_chat_quotes(chat_id: int, session: AsyncSession | None = None) -
         .where(Quote.chat_id == chat_id)
     )
     return (await session.execute(stmt)).scalar() or 0
+
+@with_session
+async def get_quote_by_global_id(
+    global_id: int, session: AsyncSession | None = None
+) -> Quote | None:
+    assert session is not None
+
+    stmt = sqlalchemy.select(Quote).where(Quote.global_id == global_id).limit(1)
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+@with_session
+async def get_quote_by_file_unique_id(
+    file_unique_id: str, session: AsyncSession | None = None
+) -> Quote | None:
+    assert session is not None
+
+    stmt = (
+        sqlalchemy.select(Quote)
+        .where(Quote.file_unique_id == file_unique_id)
+        .limit(1)
+    )
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+@with_session
+async def get_chat_random_top_quote(
+    chat_id: int, session: AsyncSession | None = None
+) -> Quote | None:
+    """A random positively-rated quote from the chat (quote-bot /qrand)."""
+    assert session is not None
+
+    conditions = [
+        Quote.chat_id == chat_id,
+        Quote.rate_score > 0,
+        Quote.img.is_not(None),
+        Quote.forgotten_at.is_(None),
+    ]
+    total = (
+        await session.execute(
+            sqlalchemy.select(sqlalchemy.func.count())
+            .select_from(Quote)
+            .where(*conditions)
+        )
+    ).scalar_one()
+    if total <= 0:
+        return None
+    offset = random.randrange(total)
+    stmt = (
+        sqlalchemy.select(Quote)
+        .options(sqlalchemy.orm.selectinload(Quote.user))
+        .where(*conditions)
+        .order_by(Quote.rate_score.desc(), Quote.created_at.desc(), Quote.link)
+        .offset(offset)
+        .limit(1)
+    )
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+def _quote_search_condition(query: str) -> sqlalchemy.ColumnElement[bool]:
+    words = [w for w in query.strip().split() if w]
+    if not words:
+        return sqlalchemy.true()
+    return sqlalchemy.and_(
+        *[
+            sqlalchemy.or_(
+                Quote.text.ilike(f"%{word}%"),
+                sqlalchemy.cast(Quote.payload, sqlalchemy.String).ilike(f"%{word}%"),
+                sqlalchemy.cast(Quote.authors, sqlalchemy.String).ilike(f"%{word}%"),
+            )
+            for word in words
+        ]
+    )
+
+
+@with_session
+async def get_chat_top_quotes_paged(
+    chat_id: int,
+    page: int = 1,
+    size: int = pagination.DEFAULT_PAGE_SIZE,
+    query: str = "",
+    session: AsyncSession | None = None,
+) -> pagination.Page[Quote]:
+    """Page through a chat's top-rated quotes, best score first."""
+    assert session is not None
+
+    page, size = pagination.normalize_page(page, size)
+    conditions: list[sqlalchemy.ColumnElement[bool]] = [
+        Quote.chat_id == chat_id,
+        Quote.rate_score > 0,
+        Quote.img.is_not(None),
+        Quote.forgotten_at.is_(None),
+    ]
+    if query.strip():
+        conditions.append(_quote_search_condition(query))
+    total = (
+        await session.execute(
+            sqlalchemy.select(sqlalchemy.func.count())
+            .select_from(Quote)
+            .where(*conditions)
+        )
+    ).scalar() or 0
+    stmt = (
+        sqlalchemy.select(Quote)
+        .options(sqlalchemy.orm.selectinload(Quote.user))
+        .where(*conditions)
+        .order_by(Quote.rate_score.desc(), Quote.created_at.desc(), Quote.link)
+        .offset(pagination.offset_for(page, size))
+        .limit(size)
+    )
+    items = (await session.execute(stmt)).scalars().all()
+    return pagination.Page(items=items, total=total, page=page, size=size)
+
+
+@with_session
+async def get_chat_all_quotes_paged(
+    chat_id: int,
+    page: int = 1,
+    size: int = pagination.DEFAULT_PAGE_SIZE,
+    query: str = "",
+    session: AsyncSession | None = None,
+) -> pagination.Page[Quote]:
+    """Page through every saved sticker quote in a chat (for /qfind)."""
+    assert session is not None
+
+    page, size = pagination.normalize_page(page, size)
+    conditions: list[sqlalchemy.ColumnElement[bool]] = [
+        Quote.chat_id == chat_id,
+        Quote.img.is_not(None),
+        Quote.forgotten_at.is_(None),
+    ]
+    if query.strip():
+        conditions.append(_quote_search_condition(query))
+    total = (
+        await session.execute(
+            sqlalchemy.select(sqlalchemy.func.count())
+            .select_from(Quote)
+            .where(*conditions)
+        )
+    ).scalar() or 0
+    stmt = (
+        sqlalchemy.select(Quote)
+        .options(sqlalchemy.orm.selectinload(Quote.user))
+        .where(*conditions)
+        .order_by(Quote.rate_score.desc(), Quote.created_at.desc(), Quote.link)
+        .offset(pagination.offset_for(page, size))
+        .limit(size)
+    )
+    items = (await session.execute(stmt)).scalars().all()
+    return pagination.Page(items=items, total=total, page=page, size=size)
+
+
+@with_session
+async def get_user_liked_quotes_paged(
+    user_id: int,
+    page: int = 1,
+    size: int = pagination.DEFAULT_PAGE_SIZE,
+    query: str = "",
+    session: AsyncSession | None = None,
+) -> pagination.Page[Quote]:
+    """Page through quotes the user up-voted (inline liked list)."""
+    assert session is not None
+
+    page, size = pagination.normalize_page(page, size)
+    conditions: list[sqlalchemy.ColumnElement[bool]] = [
+        Quote.img.is_not(None),
+        Quote.forgotten_at.is_(None),
+    ]
+    if query.strip():
+        conditions.append(_quote_search_condition(query))
+    base = (
+        sqlalchemy.select(Quote)
+        .join(QuoteVote, QuoteVote.quote_link == Quote.link)
+        .where(
+            QuoteVote.user_id == user_id,
+            QuoteVote.value == 1,
+            *conditions,
+        )
+    )
+    total = (
+        await session.execute(
+            sqlalchemy.select(sqlalchemy.func.count()).select_from(base.subquery())
+        )
+    ).scalar() or 0
+    stmt = (
+        base.options(sqlalchemy.orm.selectinload(Quote.user))
+        .order_by(Quote.rate_score.desc(), Quote.created_at.desc(), Quote.link)
+        .offset(pagination.offset_for(page, size))
+        .limit(size)
+    )
+    items = (await session.execute(stmt)).scalars().all()
+    return pagination.Page(items=items, total=total, page=page, size=size)
+
+
+@with_session
+async def get_quote_vote_counts(
+    quote_link: str, session: AsyncSession | None = None
+) -> tuple[int, int]:
+    assert session is not None
+
+    rows = (
+        await session.execute(
+            sqlalchemy.select(QuoteVote.value, sqlalchemy.func.count())
+            .where(QuoteVote.quote_link == quote_link)
+            .group_by(QuoteVote.value)
+        )
+    ).all()
+    counts = {value: count for value, count in rows}
+    return int(counts.get(1, 0)), int(counts.get(-1, 0))
+
+
+@with_tx
+async def toggle_quote_vote(
+    quote_link: str,
+    user_id: int,
+    value: int,
+    session: AsyncSession | None = None,
+) -> tuple[Quote, int, int, int] | None:
+    """Toggle one user's vote; returns (quote, up, down, new_value)."""
+    assert session is not None
+
+    quote = await session.get(Quote, quote_link)
+    if quote is None:
+        return None
+    vote = await session.get(
+        QuoteVote, {"quote_link": quote_link, "user_id": user_id}
+    )
+    old_value = vote.value if vote is not None else 0
+    new_value = 0 if old_value == value else value
+    if new_value == 0:
+        if vote is not None:
+            await session.delete(vote)
+    elif vote is not None:
+        vote.value = new_value
+    else:
+        session.add(
+            QuoteVote(quote_link=quote_link, user_id=user_id, value=new_value)
+        )
+    await session.flush()
+    up, down = await get_quote_vote_counts(quote_link, session=session)
+    quote.rate_score = up - down
+    await session.flush()
+    return quote, up, down, new_value
+
+
+@with_tx
+async def forget_quote(
+    quote_link: str, session: AsyncSession | None = None
+) -> Quote | None:
+    """Strip archived text/authors (quote-bot /qforget)."""
+    assert session is not None
+
+    quote = await session.get(Quote, quote_link)
+    if quote is None:
+        return None
+    quote.payload = None
+    quote.authors = None
+    quote.source = None
+    quote.has_voice = False
+    quote.has_media = False
+    quote.forgotten_at = datetime.datetime.now(datetime.timezone.utc)
+    await session.flush()
+    return quote
+
+
+@with_tx
+async def delete_quote_by_file_unique_id(
+    file_unique_id: str, session: AsyncSession | None = None
+) -> bool:
+    assert session is not None
+
+    stmt = sqlalchemy.select(Quote).where(Quote.file_unique_id == file_unique_id)
+    quote = (await session.execute(stmt)).scalar_one_or_none()
+    if quote is None:
+        return False
+    await session.delete(quote)
+    return True
+
+
+@with_session
+async def get_quote_by_local_id(
+    chat_id: int, local_id: int, session: AsyncSession | None = None
+) -> Quote | None:
+    assert session is not None
+
+    stmt = (
+        sqlalchemy.select(Quote)
+        .where(Quote.chat_id == chat_id, Quote.local_id == local_id)
+        .limit(1)
+    )
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+@with_session
+async def get_next_quote_local_id(
+    chat_id: int, session: AsyncSession | None = None
+) -> int:
+    assert session is not None
+
+    current = (
+        await session.execute(
+            sqlalchemy.select(sqlalchemy.func.max(Quote.local_id)).where(
+                Quote.chat_id == chat_id
+            )
+        )
+    ).scalar_one_or_none()
+    return int(current or 0) + 1

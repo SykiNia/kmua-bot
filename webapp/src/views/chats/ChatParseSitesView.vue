@@ -34,7 +34,6 @@ const EMPTY_CONFIG: ChatConfigInput = {
   delete_events_enabled: false,
   unpin_channel_pin_enabled: false,
   quote_probability: 0.001,
-  quote_pin_message: true,
   greeting: null,
   ai_reply: true,
   ai_reply_other_bots_enabled: false,

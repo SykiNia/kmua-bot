@@ -143,6 +143,8 @@ async def init_bot(client: Client = client):
             i18n.t("bot.cmd.start", locale=app_config.lang),
         ),
         BotCommand("help", i18n.t("bot.cmd.help", locale=app_config.lang)),
+        BotCommand("qhelp", i18n.t("bot.cmd.qhelp", locale=app_config.lang)),
+        BotCommand("qapp", i18n.t("bot.cmd.qapp", locale=app_config.lang)),
         BotCommand("setu", i18n.t("bot.cmd.setu", locale=app_config.lang)),
         BotCommand(
             "throwbottle", i18n.t("bot.cmd.throwbottle", locale=app_config.lang)
@@ -164,6 +166,8 @@ async def init_bot(client: Client = client):
         BotCommand("q", i18n.t("bot.cmd.q", locale=app_config.lang)),
         BotCommand("d", i18n.t("bot.cmd.d", locale=app_config.lang)),
         BotCommand("qrand", i18n.t("bot.cmd.qrand", locale=app_config.lang)),
+        BotCommand("qtop", i18n.t("bot.cmd.qtop", locale=app_config.lang)),
+        BotCommand("qfind", i18n.t("bot.cmd.qfind", locale=app_config.lang)),
         BotCommand("qp", i18n.t("bot.cmd.qp", locale=app_config.lang)),
         BotCommand("t", i18n.t("bot.cmd.t", locale=app_config.lang)),
         BotCommand("td", i18n.t("bot.cmd.td", locale=app_config.lang)),
