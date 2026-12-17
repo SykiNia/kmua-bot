@@ -2493,9 +2493,7 @@ def _build_rich_menu(
                 else:
                     expanded.append(row)
             rows = expanded
-        is_open = open_cat == cat or (
-            cat == "appearance" and picker in ("color", "suffix")
-        )
+        is_open = True
         help_html = (
             f"<details><summary>{_rich_escape(_tr(lang, 'bot.msg.quote.qs-help'))}</summary>"
             f"{_rich_panel_body(_tr(lang, f'bot.msg.quote.qs-cat-{cat}-desc'))}</details>"
