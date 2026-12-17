@@ -2393,7 +2393,14 @@ def _qset_language_keyboard(lang: str) -> InlineKeyboardMarkup:
 
 
 def _qset_is_rich(message) -> bool:
-    return bool(getattr(message, "rich_message", None))
+    if message is None:
+        return False
+    if getattr(message, "rich_message", None) is not None:
+        return True
+    return bool(
+        getattr(message, "ephemeral_message_id", None)
+        and getattr(message, "reply_markup", None) is None
+    )
 
 
 def _rich_escape(value: str) -> str:

@@ -295,29 +295,7 @@ def _reply_label(reply: Any, lang: str) -> str | None:
         return special.split("\n")[0]
     if getattr(reply, "story", None) is not None:
         return _t(lang, "bot.msg.quote.kind_story")
-    media = getattr(reply, "media", None)
-    media_name = getattr(media, "name", None)
-    if media_name:
-        mapping = {
-            "PHOTO": "kind_photo",
-            "STICKER": "kind_sticker",
-            "VIDEO": "kind_video",
-            "ANIMATION": "kind_gif",
-            "VIDEO_NOTE": "kind_video_note",
-            "VOICE": "kind_voice",
-            "AUDIO": "kind_audio",
-            "DOCUMENT": "kind_document",
-            "POLL": "kind_poll",
-            "LOCATION": "kind_location",
-            "VENUE": "kind_location",
-            "CONTACT": "kind_contact",
-            "STORY": "kind_story",
-            "PAID_MEDIA": "kind_photo",
-        }
-        key = mapping.get(media_name.upper())
-        if key:
-            return _t(lang, f"bot.msg.quote.{key}")
-    return _t(lang, "bot.msg.quote.reply_unknown")
+    return None
 
 
 def _build_reply_message(
@@ -343,11 +321,7 @@ def _build_reply_message(
         or _msg_caption(reply)
         or None
     )
-    out["text"] = (
-        own_text
-        or _reply_label(reply, lang)
-        or _t(lang, "bot.msg.quote.reply_unknown")
-    )
+    out["text"] = own_text or _reply_label(reply, lang)
     if selection and selection.get("entities"):
         out["entities"] = selection["entities"]
     elif own_text:
